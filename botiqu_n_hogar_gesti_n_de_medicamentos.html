@@ -1,0 +1,1919 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0f766e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="application-name" content="Botiquín Hogar">
+    <meta name="description" content="Gestor gratuito y offline de medicamentos disponibles en el hogar para Android y Web.">
+    <title>Botiquín Hogar | App Android & Web</title>
+    <!-- Manifiesto PWA y Favicon SVG inyectados dinámicamente -->
+    <link id="pwa-manifest-link" rel="manifest">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f766e'/%3E%3Cpath d='M216 116h80v100h100v80H296v100h-80V296H116v-80h100V116z' fill='%23ffffff'/%3E%3C/svg%3E">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        teal: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            300: '#5eead4',
+                            400: '#2dd4bf',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos personalizados mínimos para scrollbars suaves y animaciones */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Soporte para áreas seguras en Android/iOS (notch y barra de gestos) */
+        .safe-top {
+            padding-top: env(safe-area-inset-top);
+        }
+        .safe-bottom {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .no-tap-highlight {
+            -webkit-tap-highlight-color: transparent;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col pb-20 md:pb-0 no-tap-highlight">
+
+    <!-- Notificación Toast Flotante -->
+    <div id="toast-container" class="fixed bottom-24 md:bottom-6 right-4 left-4 sm:left-auto sm:right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Navbar Superior Adaptado a Android -->
+    <header class="bg-teal-700 md:bg-white text-white md:text-slate-800 border-b border-teal-800 md:border-slate-200 sticky top-0 z-30 shadow-sm safe-top">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between py-3 gap-2">
+                <!-- Logo y Título -->
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="bg-white/15 md:bg-teal-600 text-white p-2 rounded-xl shadow-xs flex items-center justify-center shrink-0">
+                        <i data-lucide="cross" class="w-5 h-5 sm:w-6 sm:h-6 stroke-[2.5]"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-bold text-white md:text-slate-900 tracking-tight truncate">Botiquín Hogar</h1>
+                            <span id="offline-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-teal-800/70 md:bg-teal-50 text-teal-100 md:text-teal-700 border border-teal-500/40 md:border-teal-200 shrink-0">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                PWA Offline
+                            </span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-teal-100 md:text-slate-500 truncate">Inventario médico familiar gratuito</p>
+                    </div>
+                </div>
+
+                <!-- Acciones Rápidas (Desktop y Móvil) -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <!-- Botón Instalar App / APK Gratis -->
+                    <button onclick="openAndroidGuideModal()" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold text-teal-900 md:text-teal-700 bg-teal-100 md:bg-teal-50 border border-teal-200 rounded-xl hover:bg-teal-200 md:hover:bg-teal-100 transition-colors active:scale-95" title="Instalar en Android o generar APK gratis">
+                        <i data-lucide="smartphone" class="w-4 h-4 text-teal-700"></i>
+                        <span>App Android</span>
+                    </button>
+
+                    <!-- Botón Historial (Desktop) -->
+                    <button onclick="toggleHistoryModal(true)" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-teal-700 transition-colors" title="Ver historial de consumos y reposiciones">
+                        <i data-lucide="history" class="w-4 h-4 text-slate-500"></i>
+                        <span>Historial</span>
+                    </button>
+
+                    <!-- Menú Exportar / Importar -->
+                    <div class="relative inline-block text-left" id="backup-dropdown-container">
+                        <button onclick="toggleBackupMenu()" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-white md:text-slate-700 bg-teal-800/60 md:bg-white border border-teal-500/40 md:border-slate-200 rounded-xl hover:bg-teal-800 md:hover:bg-slate-50 transition-colors">
+                            <i data-lucide="database" class="w-4 h-4 text-teal-200 md:text-teal-600"></i>
+                            <span class="hidden sm:inline">Respaldo</span>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-75"></i>
+                        </button>
+                        <div id="backup-menu" class="hidden origin-top-right absolute right-0 mt-2 w-60 rounded-2xl shadow-lg bg-white ring-1 ring-black ring-opacity-5 border border-slate-100 divide-y divide-slate-100 z-40">
+                            <div class="p-1.5">
+                                <button onclick="exportCSV(); toggleBackupMenu()" class="w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-teal-50 hover:text-teal-700 rounded-xl transition-colors">
+                                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                                    <div>
+                                        <div class="font-medium">Exportar a Excel (CSV)</div>
+                                        <div class="text-[11px] text-slate-400">Listado completo tabulado</div>
+                                    </div>
+                                </button>
+                                <button onclick="exportJSON(); toggleBackupMenu()" class="w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-teal-50 hover:text-teal-700 rounded-xl transition-colors">
+                                    <i data-lucide="download" class="w-4 h-4 text-teal-600"></i>
+                                    <div>
+                                        <div class="font-medium">Guardar Respaldo (JSON)</div>
+                                        <div class="text-[11px] text-slate-400">Copia de seguridad completa</div>
+                                    </div>
+                                </button>
+                            </div>
+                            <div class="p-1.5">
+                                <label class="w-full cursor-pointer text-left flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-teal-50 hover:text-teal-700 rounded-xl transition-colors">
+                                    <i data-lucide="upload" class="w-4 h-4 text-blue-600"></i>
+                                    <div>
+                                        <div class="font-medium">Restaurar Respaldo (JSON)</div>
+                                        <div class="text-[11px] text-slate-400">Cargar archivo guardado</div>
+                                    </div>
+                                    <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importJSON(event)">
+                                </label>
+                            </div>
+                            <div class="p-1.5">
+                                <button onclick="promptClearData(); toggleBackupMenu()" class="w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 rounded-xl transition-colors">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    <div>
+                                        <div class="font-medium">Limpiar Inventario</div>
+                                        <div class="text-[11px] text-rose-400">Borrar ejemplos / vaciar todo</div>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botón Principal Agregar Medicamento (Desktop) -->
+                    <button onclick="openMedModal()" class="hidden md:inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-teal-600 rounded-xl hover:bg-teal-700 shadow-sm shadow-teal-600/25 transition-all active:scale-95">
+                        <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+                        <span>Agregar Medicamento</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5">
+
+        <!-- Banner de Instalación Directa en Android (aparece si Chrome permite instalar PWA) -->
+        <div id="pwa-install-banner" class="hidden bg-gradient-to-r from-teal-700 to-teal-800 text-white rounded-2xl p-3.5 shadow-md flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-white/15 rounded-xl shrink-0">
+                    <i data-lucide="download-cloud" class="w-5 h-5"></i>
+                </div>
+                <div class="text-xs sm:text-sm">
+                    <div class="font-bold">Instala Botiquín Hogar en tu Android</div>
+                    <div class="text-teal-100 text-xs">Acceso directo en tu pantalla de inicio y uso 100% sin internet.</div>
+                </div>
+            </div>
+            <button onclick="triggerNativePWAInstall()" class="px-4 py-2 text-xs font-bold text-teal-900 bg-white rounded-xl hover:bg-teal-50 shadow-xs transition-all active:scale-95 shrink-0">
+                Instalar Ahora
+            </button>
+        </div>
+
+        <!-- Banner informativo de datos de demostración (si están activos) -->
+        <div id="demo-banner" class="hidden bg-teal-50 border border-teal-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-sm text-teal-900">
+                <i data-lucide="sparkles" class="w-5 h-5 text-teal-600 shrink-0"></i>
+                <span>Estás viendo <strong>datos de ejemplo</strong> precargados para probar la aplicación. Todo se guarda localmente en tu navegador.</span>
+            </div>
+            <button onclick="promptClearData()" class="px-3 py-1.5 text-xs font-semibold text-teal-800 bg-white border border-teal-300 rounded-xl hover:bg-teal-100 transition-colors shrink-0">
+                Limpiar ejemplos y empezar de cero
+            </button>
+        </div>
+
+        <!-- 1. Panel de Resumen Superior con KPIs Visuales -->
+        <section aria-label="Indicadores clave" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+            <!-- KPI 1: Total Medicamentos -->
+            <div onclick="setStatusFilter('all')" class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-teal-400 transition-all group">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Medicamentos</span>
+                    <div class="p-2 bg-teal-50 text-teal-600 rounded-xl group-hover:bg-teal-600 group-hover:text-white transition-colors">
+                        <i data-lucide="pill" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="text-2xl sm:text-3xl font-bold text-slate-900" id="kpi-total-meds">0</div>
+                <p class="text-xs text-slate-400 mt-1">Productos registrados</p>
+            </div>
+
+            <!-- KPI 2: Unidades en Stock -->
+            <div onclick="setStatusFilter('all')" class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-teal-400 transition-all group">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Unidades Totales</span>
+                    <div class="p-2 bg-sky-50 text-sky-600 rounded-xl group-hover:bg-sky-600 group-hover:text-white transition-colors">
+                        <i data-lucide="package" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="text-2xl sm:text-3xl font-bold text-slate-900" id="kpi-total-units">0</div>
+                <p class="text-xs text-slate-400 mt-1">Dosis / envases disponibles</p>
+            </div>
+
+            <!-- KPI 3: Próximos a Vencer (< 30 días) -->
+            <div onclick="setStatusFilter('expiring')" class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-amber-400 transition-all group">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-amber-700">Por Vencer</span>
+                    <div class="p-2 bg-amber-50 text-amber-600 rounded-xl group-hover:bg-amber-500 group-hover:text-white transition-colors">
+                        <i data-lucide="clock" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="text-2xl sm:text-3xl font-bold text-amber-600" id="kpi-expiring">0</div>
+                <p class="text-xs text-slate-400 mt-1">En menos de 30 días</p>
+            </div>
+
+            <!-- KPI 4: Vencidos -->
+            <div onclick="setStatusFilter('expired')" class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-rose-400 transition-all group">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-rose-700">Vencidos</span>
+                    <div class="p-2 bg-rose-50 text-rose-600 rounded-xl group-hover:bg-rose-600 group-hover:text-white transition-colors">
+                        <i data-lucide="alert-octagon" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="text-2xl sm:text-3xl font-bold text-rose-600" id="kpi-expired">0</div>
+                <p class="text-xs text-slate-400 mt-1">Requieren descarte seguro</p>
+            </div>
+
+            <!-- KPI 5: Stock Bajo -->
+            <div onclick="setStatusFilter('low')" class="col-span-2 sm:col-span-1 cursor-pointer bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-orange-400 transition-all group">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-orange-700">Stock Bajo</span>
+                    <div class="p-2 bg-orange-50 text-orange-600 rounded-xl group-hover:bg-orange-500 group-hover:text-white transition-colors">
+                        <i data-lucide="trending-down" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="text-2xl sm:text-3xl font-bold text-orange-600" id="kpi-low">0</div>
+                <p class="text-xs text-slate-400 mt-1">Debajo del mínimo</p>
+            </div>
+        </section>
+
+        <!-- 2. Sistema de Alertas Automáticas Destacadas -->
+        <section id="alerts-section" class="hidden space-y-2.5" aria-label="Alertas del botiquín">
+            <!-- Las alertas se renderizan dinámicamente aquí -->
+        </section>
+
+        <!-- 4. Barra de Búsqueda Instantánea y Filtros Rápidos -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-col md:flex-row gap-3">
+                <!-- Buscador -->
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input 
+                        type="text" 
+                        id="search-input" 
+                        oninput="handleSearch(this.value)"
+                        placeholder="Buscar nombre, genérico, laboratorio, síntoma o lote..." 
+                        class="w-full pl-10 pr-9 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition-all"
+                    >
+                    <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Filtro por Categoría / Uso -->
+                <div class="flex items-center gap-2 sm:w-56">
+                    <div class="relative w-full">
+                        <select id="category-filter" onchange="handleCategoryFilter(this.value)" class="w-full appearance-none pl-3.5 pr-9 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white text-slate-700 font-medium cursor-pointer">
+                            <option value="all">Todas las categorías</option>
+                            <option value="Analgésico / Fiebre">Analgésico / Fiebre</option>
+                            <option value="Antiinflamatorio">Antiinflamatorio</option>
+                            <option value="Antibiótico">Antibiótico</option>
+                            <option value="Antialérgico">Antialérgico</option>
+                            <option value="Gastrointestinal">Gastrointestinal / Acidez</option>
+                            <option value="Respiratorio / Gripe">Respiratorio / Gripe</option>
+                            <option value="Primeros Auxilios">Primeros Auxilios / Piel</option>
+                            <option value="Otro">Otra categoría</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    </div>
+                </div>
+
+                <!-- Filtro por Presentación -->
+                <div class="flex items-center gap-2 sm:w-52">
+                    <div class="relative w-full">
+                        <select id="presentation-filter" onchange="handlePresentationFilter(this.value)" class="w-full appearance-none pl-3.5 pr-9 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white text-slate-700 font-medium cursor-pointer">
+                            <option value="all">Todas las presentaciones</option>
+                            <option value="Tabletas">Tabletas / Cápsulas</option>
+                            <option value="Jarabe">Jarabe / Suspensión</option>
+                            <option value="Gotas">Gotas</option>
+                            <option value="Crema">Crema / Pomada / Gel</option>
+                            <option value="Inyectable">Inyectable / Ampollas</option>
+                            <option value="Sobres">Sobres / Polvo</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Píldoras de Filtro por Estado -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                <div class="flex flex-wrap items-center gap-1.5" id="status-filter-pills">
+                    <button data-status="all" onclick="setStatusFilter('all')" class="status-pill active px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-teal-600 text-white shadow-sm">
+                        Todos
+                    </button>
+                    <button data-status="valid" onclick="setStatusFilter('valid')" class="status-pill px-3 py-1.5 rounded-xl text-xs font-medium transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+                        Vigentes
+                    </button>
+                    <button data-status="expiring" onclick="setStatusFilter('expiring')" class="status-pill px-3 py-1.5 rounded-xl text-xs font-medium transition-all bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700">
+                        Próximos a vencer
+                    </button>
+                    <button data-status="expired" onclick="setStatusFilter('expired')" class="status-pill px-3 py-1.5 rounded-xl text-xs font-medium transition-all bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-700">
+                        Vencidos
+                    </button>
+                    <button data-status="low" onclick="setStatusFilter('low')" class="status-pill px-3 py-1.5 rounded-xl text-xs font-medium transition-all bg-slate-100 text-slate-600 hover:bg-orange-50 hover:text-orange-700">
+                        Stock bajo
+                    </button>
+                </div>
+
+                <div class="text-xs text-slate-500">
+                    Mostrando <span id="showing-count" class="font-semibold text-slate-800">0</span> resultados
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Listado de Medicamentos (Grid de Tarjetas Responsivas) -->
+        <section id="meds-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="Inventario de medicamentos">
+            <!-- Las tarjetas se renderizan dinámicamente -->
+        </section>
+
+        <!-- Estado Vacío -->
+        <div id="empty-state" class="hidden bg-white border border-slate-200 rounded-2xl p-10 text-center max-w-lg mx-auto my-8 shadow-sm">
+            <div class="w-16 h-16 bg-teal-50 text-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="package-open" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-1">No se encontraron medicamentos</h3>
+            <p id="empty-state-desc" class="text-sm text-slate-500 mb-5">Tu botiquín está vacío o ningún medicamento coincide con los filtros actuales.</p>
+            <div class="flex flex-wrap justify-center gap-2">
+                <button onclick="resetFilters()" id="reset-filters-btn" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors">
+                    Limpiar filtros
+                </button>
+                <button onclick="openMedModal()" class="px-4 py-2 text-sm font-semibold text-white bg-teal-600 rounded-xl hover:bg-teal-700 transition-colors">
+                    + Agregar primer medicamento
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Barra de Navegación Inferior Táctil (Estilo App Nativa Android - Solo Móvil/Tablet) -->
+    <nav aria-label="Navegación móvil" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] safe-bottom">
+        <div class="grid grid-cols-4 h-16 items-center px-1">
+            <!-- Tab 1: Inventario -->
+            <button onclick="scrollToTopAndReset()" class="flex flex-col items-center justify-center gap-0.5 py-1 text-teal-700 active:scale-95 transition-transform">
+                <i data-lucide="pill" class="w-5 h-5"></i>
+                <span class="text-[11px] font-semibold">Botiquín</span>
+            </button>
+
+            <!-- Tab 2: Agregar Nuevo (Botón Central Destacado) -->
+            <button onclick="openMedModal()" class="flex flex-col items-center justify-center gap-0.5 py-1 text-slate-600 hover:text-teal-700 active:scale-95 transition-transform">
+                <div class="bg-teal-600 text-white p-1.5 rounded-xl shadow-sm shadow-teal-600/30">
+                    <i data-lucide="plus" class="w-5 h-5 stroke-[2.5]"></i>
+                </div>
+                <span class="text-[11px] font-semibold text-teal-700">Agregar</span>
+            </button>
+
+            <!-- Tab 3: Historial -->
+            <button onclick="toggleHistoryModal(true)" class="flex flex-col items-center justify-center gap-0.5 py-1 text-slate-600 hover:text-teal-700 active:scale-95 transition-transform">
+                <i data-lucide="history" class="w-5 h-5"></i>
+                <span class="text-[11px] font-medium">Historial</span>
+            </button>
+
+            <!-- Tab 4: Instalar Android / APK -->
+            <button onclick="openAndroidGuideModal()" class="flex flex-col items-center justify-center gap-0.5 py-1 text-slate-600 hover:text-teal-700 active:scale-95 transition-transform">
+                <i data-lucide="smartphone" class="w-5 h-5"></i>
+                <span class="text-[11px] font-medium">Android</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Footer Informativo -->
+    <footer class="bg-white border-t border-slate-200 mt-10 py-5 hidden md:block">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-4 h-4 text-teal-600"></i>
+                <span><strong>100% Gratuito y Privado:</strong> Tus datos se almacenan exclusivamente en tu dispositivo mediante LocalStorage.</span>
+            </div>
+            <div>
+                Recuerda verificar siempre el estado físico del medicamento antes de administrarlo.
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: FORMULARIO AGREGAR / EDITAR MEDICAMENTO                      -->
+    <!-- ===================================================================== -->
+    <div id="med-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden fade-in my-6">
+            <!-- Header Modal -->
+            <div class="px-6 py-4 bg-teal-700 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="pill" class="w-5 h-5"></i>
+                    <h2 id="modal-title" class="text-lg font-bold">Agregar Nuevo Medicamento</h2>
+                </div>
+                <button onclick="closeMedModal()" class="text-teal-100 hover:text-white p-1 rounded-lg transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Formulario -->
+            <form id="med-form" onsubmit="saveMedication(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="med-id">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Nombre Comercial -->
+                    <div>
+                        <label for="med-name" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">
+                            Nombre Comercial <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text" id="med-name" required placeholder="Ej. Tylenol, Advil, Amoxil..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+
+                    <!-- Principio Activo / Genérico -->
+                    <div>
+                        <label for="med-generic" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">
+                            Principio Activo / Genérico <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text" id="med-generic" required placeholder="Ej. Paracetamol, Ibuprofeno..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Laboratorio / Marca -->
+                    <div>
+                        <label for="med-lab" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">
+                            Laboratorio / Fabricante
+                        </label>
+                        <input type="text" id="med-lab" placeholder="Ej. Bayer, Genfar, Lasca, Roemmers..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+
+                    <!-- Dosis / Concentración -->
+                    <div>
+                        <label for="med-dosage" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">
+                            Dosis / Concentración
+                        </label>
+                        <input type="text" id="med-dosage" placeholder="Ej. 500 mg, 250mg/5ml, 10 mg..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <!-- Presentación -->
+                    <div>
+                        <label for="med-presentation" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">
+                            Presentación <span class="text-rose-500">*</span>
+                        </label>
+                        <select id="med-presentation" onchange="autoSuggestUnit(this.value)" required class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white">
+                            <option value="Tabletas">Tabletas</option>
+                            <option value="Jarabe">Jarabe</option>
+                            <option value="Gotas">Gotas</option>
+                            <option value="Crema">Crema</option>
+                            <option value="Inyectable">Inyectable</option>
+                            <option value="Sobres">Sobres</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+
+                    <!-- Cantidad Disponible -->
+                    <div>
+                        <label for="med-quantity" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">
+                            Cantidad Actual <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="number" id="med-quantity" required min="0" step="1" placeholder="Ej. 20" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+
+                    <!-- Unidad de medida -->
+                    <div>
+                        <label for="med-unit" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">
+                            Unidad <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text" id="med-unit" required placeholder="Ej. tabletas, ml, frascos" value="tabletas" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <!-- Stock Mínimo de Alerta -->
+                    <div>
+                        <label for="med-min-stock" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">
+                            Stock Mínimo Alerta <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="number" id="med-min-stock" required min="0" step="1" value="5" placeholder="Ej. 5" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+
+                    <!-- Fecha de Vencimiento -->
+                    <div>
+                        <label for="med-expiry" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">
+                            Fecha Vencimiento <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="date" id="med-expiry" required class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+
+                    <!-- Ubicación en casa / Lote -->
+                    <div>
+                        <label for="med-location" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">
+                            Ubicación / Lote
+                        </label>
+                        <input type="text" id="med-location" list="location-suggestions" placeholder="Ej. Botiquín baño - Lote A24" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <datalist id="location-suggestions">
+                            <option value="Botiquín baño">
+                            <option value="Cocina / Alacena">
+                            <option value="Refrigerador">
+                            <option value="Dormitorio principal">
+                            <option value="Mochila de emergencia">
+                        </datalist>
+                    </div>
+                </div>
+
+                <!-- Categoría y Uso / Síntomas -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="med-category" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">
+                            Categoría Terapéutica
+                        </label>
+                        <select id="med-category" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white">
+                            <option value="Analgésico / Fiebre">Analgésico / Fiebre</option>
+                            <option value="Antiinflamatorio">Antiinflamatorio</option>
+                            <option value="Antibiótico">Antibiótico</option>
+                            <option value="Antialérgico">Antialérgico</option>
+                            <option value="Gastrointestinal">Gastrointestinal / Acidez</option>
+                            <option value="Respiratorio / Gripe">Respiratorio / Gripe</option>
+                            <option value="Primeros Auxilios">Primeros Auxilios / Piel</option>
+                            <option value="Otro">Otra categoría</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="med-usage" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">
+                            Síntomas que alivia / Uso
+                        </label>
+                        <input type="text" id="med-usage" list="usage-suggestions" placeholder="Ej. Dolor de cabeza, Fiebre, Alergia..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <datalist id="usage-suggestions">
+                            <option value="Dolor de cabeza y fiebre">
+                            <option value="Dolor muscular / inflamación">
+                            <option value="Rinitis / Picaduras">
+                            <option value="Infección bacteriana (Bajo receta)">
+                            <option value="Congestión nasal / Tos">
+                            <option value="Acidez / Indigestión">
+                            <option value="Heridas leves / Irritación">
+                        </datalist>
+                    </div>
+                </div>
+
+                <!-- Notas / Dosis Habitual -->
+                <div>
+                    <label for="med-notes" class="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1">
+                        Notas / Dosis Habitual e Indicaciones
+                    </label>
+                    <textarea id="med-notes" rows="2" placeholder="Ej. Tomar 1 tableta cada 8 horas después de las comidas. No exceder 4 al día." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+                </div>
+
+                <!-- Botones Acción Modal -->
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                    <button type="button" onclick="closeMedModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-teal-600 rounded-xl hover:bg-teal-700 shadow-sm shadow-teal-600/20 transition-all">
+                        Guardar Medicamento
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: HISTORIAL DE MOVIMIENTOS Y CONSUMO RECIENTE                  -->
+    <!-- ===================================================================== -->
+    <div id="history-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xl overflow-hidden fade-in">
+            <div class="px-6 py-4 bg-slate-800 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="history" class="w-5 h-5 text-teal-400"></i>
+                    <h2 class="text-lg font-bold">Historial de Consumo y Reposición</h2>
+                </div>
+                <button onclick="toggleHistoryModal(false)" class="text-slate-300 hover:text-white p-1 rounded-lg transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 max-h-[65vh] overflow-y-auto">
+                <div id="history-list" class="space-y-2.5">
+                    <!-- Se llena dinámicamente -->
+                </div>
+            </div>
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+                <button onclick="clearHistoryLog()" class="text-xs font-medium text-rose-600 hover:underline">
+                    Borrar historial
+                </button>
+                <button onclick="toggleHistoryModal(false)" class="px-4 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-100">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: CONFIRMACIÓN PERSONALIZADA (SIN USAR ALERT/CONFIRM)          -->
+    <!-- ===================================================================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden fade-in p-6">
+            <div class="flex items-start gap-3.5">
+                <div id="confirm-icon-bg" class="p-2.5 rounded-xl bg-rose-100 text-rose-600 shrink-0">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 id="confirm-title" class="text-base font-bold text-slate-900">Confirmar acción</h3>
+                    <p id="confirm-message" class="text-sm text-slate-600 mt-1">¿Estás seguro de realizar esta acción?</p>
+                </div>
+            </div>
+            <div class="mt-6 flex items-center justify-end gap-2.5">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors">
+                    Cancelar
+                </button>
+                <button id="confirm-action-btn" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 rounded-xl hover:bg-rose-700 transition-colors">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: GUÍA INTEGRADA "CÓMO INSTALAR EN ANDROID GRATIS" + APK       -->
+    <!-- ===================================================================== -->
+    <div id="android-guide-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden fade-in my-6">
+            <!-- Header Modal -->
+            <div class="px-6 py-4 bg-teal-700 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="smartphone" class="w-5 h-5"></i>
+                    <h2 class="text-lg font-bold">Cómo instalar en Android 100% Gratis</h2>
+                </div>
+                <button onclick="closeAndroidGuideModal()" class="text-teal-100 hover:text-white p-1 rounded-lg transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Contenido Guía -->
+            <div class="p-6 space-y-5 max-h-[78vh] overflow-y-auto text-sm text-slate-700">
+                <!-- Opción 1: Instalación Instantánea PWA -->
+                <div class="bg-teal-50/70 border border-teal-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-600 text-white">Opción 1 • Recomendada</span>
+                            <h3 class="font-bold text-slate-900 text-base">Instalar como App Nativa desde Chrome ($0)</h3>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-600">
+                        Esta aplicación ya es una <strong>Progressive Web App (PWA)</strong>. Se instala en tu celular Android con ícono propio, pantalla completa sin barra de navegador y funciona <strong>100% sin internet</strong>:
+                    </p>
+                    <ol class="list-decimal list-inside space-y-1.5 text-xs sm:text-sm text-slate-700 bg-white p-3.5 rounded-xl border border-teal-100">
+                        <li>Abre esta página en <strong>Google Chrome</strong> desde tu teléfono Android.</li>
+                        <li>Toca el menú de <strong>tres puntos (⋮)</strong> en la esquina superior derecha de Chrome.</li>
+                        <li>Selecciona <strong>"Instalar aplicación"</strong> o <strong>"Añadir a pantalla de inicio"</strong>.</li>
+                        <li>Confirma tocando <strong>Instalar</strong>. ¡Listo! Aparecerá junto a tus demás apps Android.</li>
+                    </ol>
+                    <div id="modal-direct-install-box" class="hidden pt-1">
+                        <button onclick="triggerNativePWAInstall()" class="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-xl shadow-xs flex items-center justify-center gap-2 transition-colors">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>Instalar directamente en este dispositivo ahora</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Opción 2: Generar APK Gratis con PWABuilder -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-white">Opción 2 • Archivo .APK</span>
+                        <h3 class="font-bold text-slate-900 text-base">Generar paquete .APK gratis con PWABuilder</h3>
+                    </div>
+                    <p class="text-xs text-slate-600">
+                        Si deseas compartir un archivo instalable <strong>BotiquinHogar.apk</strong> por WhatsApp o instalarlo sin usar navegador, puedes empaquetar este archivo HTML sin programar ni pagar licencias:
+                    </p>
+                    <ol class="list-decimal list-inside space-y-1.5 text-xs sm:text-sm text-slate-700 bg-white p-3.5 rounded-xl border border-slate-200">
+                        <li>Sube este único archivo <code class="px-1.5 py-0.5 bg-slate-100 rounded text-teal-700 font-mono text-xs">index.html</code> a un alojamiento estático gratuito como <strong>GitHub Pages</strong>, <strong>Netlify Drop</strong> o <strong>Vercel</strong> (toma 1 minuto y es gratis).</li>
+                        <li>Ingresa a <strong class="text-teal-700">pwabuilder.com</strong> y pega la URL gratuita de tu app.</li>
+                        <li>Haz clic en <strong>Package for Stores → Android</strong> y selecciona la opción gratuita de firma automática.</li>
+                        <li>Descarga el archivo <strong>.APK</strong> generado e instálalo directamente en cualquier teléfono Android.</li>
+                    </ol>
+                </div>
+
+                <!-- Nota de Privacidad y Respaldo -->
+                <div class="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                    <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                    <span>
+                        <strong>Consejo de respaldo:</strong> Al usar almacenamiento local en tu dispositivo, tus datos nunca salen de tu teléfono. Si cambias de celular, usa el botón <strong>Respaldo → Guardar Respaldo (JSON)</strong> para transferir tu botiquín en segundos.
+                    </span>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="closeAndroidGuideModal()" class="px-5 py-2 text-sm font-semibold text-white bg-teal-600 rounded-xl hover:bg-teal-700 transition-colors">
+                    Entendido
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA JAVASCRIPT DE LA APLICACIÓN                                    -->
+    <!-- ===================================================================== -->
+    <script>
+        // =====================================================================
+        // 0. INICIALIZACIÓN PWA (MANIFEST DINÁMICO + SERVICE WORKER OFFLINE)
+        // =====================================================================
+        let deferredInstallPrompt = null;
+
+        (function initPWA() {
+            // 1. Generar icono SVG embebido en Data URI
+            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0f766e"/><path d="M216 116h80v100h100v80H296v100h-80V296H116v-80h100V116z" fill="#ffffff"/></svg>`;
+            const iconDataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+            // 2. Generar manifest.json dinámicamente mediante Blob URL
+            const manifestObject = {
+                name: 'Botiquín Hogar - Gestión de Medicamentos',
+                short_name: 'Botiquín Hogar',
+                description: 'Aplicación gratuita y offline para gestionar los medicamentos disponibles en el hogar.',
+                start_url: window.location.href,
+                scope: './',
+                display: 'standalone',
+                orientation: 'portrait-primary',
+                background_color: '#f8fafc',
+                theme_color: '#0f766e',
+                lang: 'es',
+                categories: ['medical', 'health', 'utilities'],
+                icons: [
+                    {
+                        src: iconDataUri,
+                        sizes: '192x192',
+                        type: 'image/svg+xml',
+                        purpose: 'any maskable'
+                    },
+                    {
+                        src: iconDataUri,
+                        sizes: '512x512',
+                        type: 'image/svg+xml',
+                        purpose: 'any maskable'
+                    }
+                ]
+            };
+
+            try {
+                const manifestBlob = new Blob([JSON.stringify(manifestObject)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const manifestLink = document.getElementById('pwa-manifest-link');
+                if (manifestLink) {
+                    manifestLink.setAttribute('href', manifestUrl);
+                }
+            } catch (err) {
+                console.warn('No se pudo generar el manifiesto dinámico:', err);
+            }
+
+            // 3. Registrar Service Worker integrado mediante Blob URL para caché offline
+            if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+                const swCode = `
+                    const CACHE_NAME = 'botiquin-hogar-offline-v1';
+                    self.addEventListener('install', (event) => {
+                        self.skipWaiting();
+                    });
+                    self.addEventListener('activate', (event) => {
+                        event.waitUntil(clients.claim());
+                    });
+                    self.addEventListener('fetch', (event) => {
+                        if (event.request.method !== 'GET') return;
+                        event.respondWith(
+                            caches.open(CACHE_NAME).then((cache) => {
+                                return fetch(event.request)
+                                    .then((networkResponse) => {
+                                        if (networkResponse && networkResponse.status === 200) {
+                                            cache.put(event.request, networkResponse.clone());
+                                        }
+                                        return networkResponse;
+                                    })
+                                    .catch(() => cache.match(event.request));
+                            })
+                        );
+                    });
+                `;
+                try {
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl).catch(() => {
+                        // En entornos sandboxed con Blob URL puede restringirse el scope; el fallback con LocalStorage sigue 100% operativo
+                    });
+                } catch (e) {
+                    // Fallback silencioso
+                }
+            }
+
+            // 4. Capturar evento nativo de instalación en Chrome Android
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                const banner = document.getElementById('pwa-install-banner');
+                const modalBox = document.getElementById('modal-direct-install-box');
+                if (banner) banner.classList.remove('hidden');
+                if (modalBox) modalBox.classList.remove('hidden');
+            });
+
+            window.addEventListener('appinstalled', () => {
+                deferredInstallPrompt = null;
+                const banner = document.getElementById('pwa-install-banner');
+                if (banner) banner.classList.add('hidden');
+                showToast('¡Botiquín Hogar instalada en tu dispositivo!', 'success');
+            });
+        })();
+
+        async function triggerNativePWAInstall() {
+            if (!deferredInstallPrompt) {
+                openAndroidGuideModal();
+                return;
+            }
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') {
+                deferredInstallPrompt = null;
+                document.getElementById('pwa-install-banner').classList.add('hidden');
+            }
+        }
+
+        // Claves de almacenamiento local (LocalStorage)
+        const STORAGE_KEY_MEDS = 'botiquin_hogar_meds_v1';
+        const STORAGE_KEY_HISTORY = 'botiquin_hogar_history_v1';
+        const STORAGE_KEY_IS_DEMO = 'botiquin_hogar_is_demo_v1';
+
+        // Estado global de la aplicación
+        let medications = [];
+        let movementHistory = [];
+        let isDemoData = false;
+
+        // Estado de filtros
+        let currentFilters = {
+            search: '',
+            status: 'all', // 'all', 'valid', 'expiring', 'expired', 'low'
+            category: 'all',
+            presentation: 'all'
+        };
+
+        // Función auxiliar para obtener fechas relativas en formato YYYY-MM-DD (para datos de prueba realistas)
+        function getRelativeDateString(daysOffset) {
+            const date = new Date();
+            date.setDate(date.getDate() + daysOffset);
+            return date.toISOString().split('T')[0];
+        }
+
+        // Datos de ejemplo realistas precargados la primera vez
+        function getDefaultSampleData() {
+            return [
+                {
+                    id: 'med-1',
+                    name: 'Panadol / Tylenol',
+                    generic: 'Paracetamol',
+                    lab: 'GSK',
+                    dosage: '500 mg',
+                    category: 'Analgésico / Fiebre',
+                    presentation: 'Tabletas',
+                    quantity: 16,
+                    unit: 'tabletas',
+                    minStock: 6,
+                    expiryDate: getRelativeDateString(240), // Vigente (~8 meses)
+                    location: 'Botiquín baño • Lote P842',
+                    usage: 'Dolor de cabeza y fiebre',
+                    notes: '1 tableta cada 8 horas si hay dolor o fiebre mayor a 38°C.'
+                },
+                {
+                    id: 'med-2',
+                    name: 'Actron 400',
+                    generic: 'Ibuprofeno',
+                    lab: 'Bayer',
+                    dosage: '400 mg',
+                    category: 'Antiinflamatorio',
+                    presentation: 'Tabletas',
+                    quantity: 4,
+                    unit: 'cápsulas',
+                    minStock: 6, // Stock bajo!
+                    expiryDate: getRelativeDateString(180),
+                    location: 'Botiquín baño • Lote B109',
+                    usage: 'Dolor muscular / inflamación',
+                    notes: 'Tomar siempre junto con alimentos para proteger el estómago.'
+                },
+                {
+                    id: 'med-3',
+                    name: 'Loratadina Genfar',
+                    generic: 'Loratadina',
+                    lab: 'Genfar',
+                    dosage: '10 mg',
+                    category: 'Antialérgico',
+                    presentation: 'Tabletas',
+                    quantity: 10,
+                    unit: 'tabletas',
+                    minStock: 4,
+                    expiryDate: getRelativeDateString(14), // Próximo a vencer (< 30 días)!
+                    location: 'Dormitorio principal',
+                    usage: 'Rinitis / Picaduras',
+                    notes: '1 tableta al día en caso de alergia estacional o picaduras.'
+                },
+                {
+                    id: 'med-4',
+                    name: 'Amoxil Suspensión',
+                    generic: 'Amoxicilina',
+                    lab: 'GSK',
+                    dosage: '250 mg / 5 ml',
+                    category: 'Antibiótico',
+                    presentation: 'Jarabe',
+                    quantity: 60,
+                    unit: 'ml',
+                    minStock: 30,
+                    expiryDate: getRelativeDateString(-12), // Vencido!
+                    location: 'Refrigerador • Lote M311',
+                    usage: 'Infección bacteriana (Bajo receta)',
+                    notes: 'Frasco abierto anteriormente. Descartar en punto seguro de farmacia.'
+                },
+                {
+                    id: 'med-5',
+                    name: 'Sal de Frutas Lua',
+                    generic: 'Bicarbonato de Sodio / Ácido Cítrico',
+                    lab: 'Tecnoquímicas',
+                    dosage: '5 g / sobre',
+                    category: 'Gastrointestinal',
+                    presentation: 'Sobres',
+                    quantity: 8,
+                    unit: 'sobres',
+                    minStock: 3,
+                    expiryDate: getRelativeDateString(420),
+                    location: 'Cocina / Alacena',
+                    usage: 'Acidez / Indigestión',
+                    notes: 'Disolver 1 sobre en medio vaso de agua después de comidas pesadas.'
+                },
+                {
+                    id: 'med-6',
+                    name: 'Bepanthen Pomada',
+                    generic: 'Dexpantenol',
+                    lab: 'Bayer',
+                    dosage: '5%',
+                    category: 'Primeros Auxilios',
+                    presentation: 'Crema',
+                    quantity: 1,
+                    unit: 'tubo',
+                    minStock: 1,
+                    expiryDate: getRelativeDateString(310),
+                    location: 'Botiquín baño',
+                    usage: 'Heridas leves / Irritación',
+                    notes: 'Aplicar capa fina sobre piel limpia 2 veces al día.'
+                }
+            ];
+        }
+
+        // Inicialización al cargar la página
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage();
+            renderAll();
+            lucide.createIcons();
+
+            // Cerrar menú desplegable si se hace clic fuera
+            document.addEventListener('click', (e) => {
+                const container = document.getElementById('backup-dropdown-container');
+                const menu = document.getElementById('backup-menu');
+                if (container && !container.contains(e.target)) {
+                    menu.classList.add('hidden');
+                }
+            });
+        });
+
+        // Cargar datos desde LocalStorage
+        function loadFromStorage() {
+            const rawMeds = localStorage.getItem(STORAGE_KEY_MEDS);
+            const rawHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
+            const rawDemo = localStorage.getItem(STORAGE_KEY_IS_DEMO);
+
+            if (rawMeds === null) {
+                // Primera vez que se abre la app: cargar ejemplos
+                medications = getDefaultSampleData();
+                isDemoData = true;
+                movementHistory = [
+                    {
+                        id: 'hist-init-1',
+                        medName: 'Actron 400 (Ibuprofeno)',
+                        action: 'consumo',
+                        delta: -1,
+                        newQty: 4,
+                        unit: 'cápsulas',
+                        timestamp: new Date(Date.now() - 3600 * 1000 * 5).toISOString()
+                    },
+                    {
+                        id: 'hist-init-2',
+                        medName: 'Panadol (Paracetamol)',
+                        action: 'reposicion',
+                        delta: +10,
+                        newQty: 16,
+                        unit: 'tabletas',
+                        timestamp: new Date(Date.now() - 3600 * 1000 * 28).toISOString()
+                    }
+                ];
+                saveToStorage();
+            } else {
+                try {
+                    medications = JSON.parse(rawMeds) || [];
+                    movementHistory = rawHistory ? JSON.parse(rawHistory) : [];
+                    isDemoData = rawDemo === 'true';
+                } catch (e) {
+                    console.error('Error leyendo LocalStorage:', e);
+                    medications = [];
+                    movementHistory = [];
+                }
+            }
+        }
+
+        // Guardar estado actual en LocalStorage
+        function saveToStorage() {
+            localStorage.setItem(STORAGE_KEY_MEDS, JSON.stringify(medications));
+            localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(movementHistory));
+            localStorage.setItem(STORAGE_KEY_IS_DEMO, String(isDemoData));
+        }
+
+        // Calcular estado de vencimiento y stock de un medicamento
+        function getMedicationStatus(med) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            const expDate = new Date(med.expiryDate + 'T00:00:00');
+            const diffTime = expDate.getTime() - today.getTime();
+            const daysUntilExpiry = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            const isExpired = daysUntilExpiry < 0;
+            const isExpiringSoon = !isExpired && daysUntilExpiry <= 30;
+            const isLowStock = Number(med.quantity) <= Number(med.minStock);
+
+            return {
+                daysUntilExpiry,
+                isExpired,
+                isExpiringSoon,
+                isLowStock,
+                isValid: !isExpired && !isExpiringSoon
+            };
+        }
+
+        // Formatear fecha legible en español
+        function formatDisplayDate(dateStr) {
+            if (!dateStr) return 'Sin fecha';
+            const [year, month, day] = dateStr.split('-');
+            const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            return `${day} ${months[parseInt(month, 10) - 1]} ${year}`;
+        }
+
+        // Renderizar toda la interfaz
+        function renderAll() {
+            // Banner de datos demo
+            const demoBanner = document.getElementById('demo-banner');
+            if (isDemoData && medications.length > 0) {
+                demoBanner.classList.remove('hidden');
+            } else {
+                demoBanner.classList.add('hidden');
+            }
+
+            renderKPIsAndAlerts();
+            renderMedicationsGrid();
+            lucide.createIcons();
+        }
+
+        // 1 & 2. Renderizar KPIs y Alertas Automáticas
+        function renderKPIsAndAlerts() {
+            let totalMeds = medications.length;
+            let totalUnits = 0;
+            let expiringCount = 0;
+            let expiredCount = 0;
+            let lowStockCount = 0;
+
+            const expiredList = [];
+            const expiringList = [];
+            const lowStockList = [];
+
+            medications.forEach(med => {
+                totalUnits += Number(med.quantity) || 0;
+                const status = getMedicationStatus(med);
+
+                if (status.isExpired) {
+                    expiredCount++;
+                    expiredList.push(med.name);
+                } else if (status.isExpiringSoon) {
+                    expiringCount++;
+                    expiringList.push(`${med.name} (${status.daysUntilExpiry}d)`);
+                }
+
+                if (status.isLowStock) {
+                    lowStockCount++;
+                    lowStockList.push(`${med.name} (${med.quantity} ${med.unit})`);
+                }
+            });
+
+            // Actualizar valores KPI
+            document.getElementById('kpi-total-meds').textContent = totalMeds;
+            document.getElementById('kpi-total-units').textContent = totalUnits;
+            document.getElementById('kpi-expiring').textContent = expiringCount;
+            document.getElementById('kpi-expired').textContent = expiredCount;
+            document.getElementById('kpi-low').textContent = lowStockCount;
+
+            // Renderizar alertas automáticas destacadas
+            const alertsSection = document.getElementById('alerts-section');
+            alertsSection.innerHTML = '';
+
+            if (expiredCount === 0 && expiringCount === 0 && lowStockCount === 0) {
+                alertsSection.classList.add('hidden');
+                return;
+            }
+
+            alertsSection.classList.remove('hidden');
+
+            if (expiredCount > 0) {
+                alertsSection.innerHTML += `
+                    <div class="bg-rose-50 border-l-4 border-rose-500 p-3.5 rounded-r-2xl flex flex-wrap items-center justify-between gap-2 shadow-xs">
+                        <div class="flex items-center gap-3">
+                            <div class="p-1.5 bg-rose-100 text-rose-600 rounded-lg shrink-0">
+                                <i data-lucide="alert-octagon" class="w-5 h-5"></i>
+                            </div>
+                            <div class="text-sm text-rose-900">
+                                <strong class="font-bold">¡Atención! Tienes ${expiredCount} medicamento(s) vencido(s):</strong>
+                                <span class="text-rose-700">${expiredList.join(', ')}. Evita su consumo y deséchalos de forma segura.</span>
+                            </div>
+                        </div>
+                        <button onclick="setStatusFilter('expired')" class="px-3 py-1 text-xs font-semibold bg-rose-600 text-white rounded-lg hover:bg-rose-700 transition-colors">
+                            Ver vencidos
+                        </button>
+                    </div>
+                `;
+            }
+
+            if (expiringCount > 0) {
+                alertsSection.innerHTML += `
+                    <div class="bg-amber-50 border-l-4 border-amber-500 p-3.5 rounded-r-2xl flex flex-wrap items-center justify-between gap-2 shadow-xs">
+                        <div class="flex items-center gap-3">
+                            <div class="p-1.5 bg-amber-100 text-amber-600 rounded-lg shrink-0">
+                                <i data-lucide="clock" class="w-5 h-5"></i>
+                            </div>
+                            <div class="text-sm text-amber-900">
+                                <strong class="font-bold">Próximos a vencer (menos de 30 días):</strong>
+                                <span class="text-amber-800">${expiringList.join(', ')}.</span>
+                            </div>
+                        </div>
+                        <button onclick="setStatusFilter('expiring')" class="px-3 py-1 text-xs font-semibold bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors">
+                            Revisar
+                        </button>
+                    </div>
+                `;
+            }
+
+            if (lowStockCount > 0) {
+                alertsSection.innerHTML += `
+                    <div class="bg-orange-50 border-l-4 border-orange-500 p-3.5 rounded-r-2xl flex flex-wrap items-center justify-between gap-2 shadow-xs">
+                        <div class="flex items-center gap-3">
+                            <div class="p-1.5 bg-orange-100 text-orange-600 rounded-lg shrink-0">
+                                <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                            </div>
+                            <div class="text-sm text-orange-900">
+                                <strong class="font-bold">Stock bajo detectado en ${lowStockCount} producto(s):</strong>
+                                <span class="text-orange-800">${lowStockList.join(', ')}. Considera reponerlos pronto.</span>
+                            </div>
+                        </div>
+                        <button onclick="setStatusFilter('low')" class="px-3 py-1 text-xs font-semibold bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors">
+                            Ver faltantes
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        // Obtener icono según presentación
+        function getPresentationIcon(presentation) {
+            const map = {
+                'Tabletas': 'pill',
+                'Jarabe': 'flask-conical',
+                'Gotas': 'droplet',
+                'Crema': 'pipette',
+                'Inyectable': 'syringe',
+                'Sobres': 'mail',
+                'Otro': 'package'
+            };
+            return map[presentation] || 'pill';
+        }
+
+        // 5. Renderizar Tarjetas de Medicamentos
+        function renderMedicationsGrid() {
+            const grid = document.getElementById('meds-grid');
+            const emptyState = document.getElementById('empty-state');
+            const showingCount = document.getElementById('showing-count');
+
+            // Aplicar filtros
+            const filtered = medications.filter(med => {
+                const status = getMedicationStatus(med);
+
+                // Filtro de búsqueda textual
+                if (currentFilters.search.trim() !== '') {
+                    const q = currentFilters.search.toLowerCase();
+                    const matchName = med.name.toLowerCase().includes(q);
+                    const matchGeneric = med.generic.toLowerCase().includes(q);
+                    const matchLab = (med.lab || '').toLowerCase().includes(q);
+                    const matchDosage = (med.dosage || '').toLowerCase().includes(q);
+                    const matchCategory = (med.category || '').toLowerCase().includes(q);
+                    const matchUsage = (med.usage || '').toLowerCase().includes(q);
+                    const matchLocation = (med.location || '').toLowerCase().includes(q);
+                    if (!matchName && !matchGeneric && !matchLab && !matchDosage && !matchCategory && !matchUsage && !matchLocation) {
+                        return false;
+                    }
+                }
+
+                // Filtro de categoría
+                if (currentFilters.category !== 'all' && (med.category || 'Otro') !== currentFilters.category) {
+                    return false;
+                }
+
+                // Filtro de presentación
+                if (currentFilters.presentation !== 'all' && med.presentation !== currentFilters.presentation) {
+                    return false;
+                }
+
+                // Filtro de estado
+                if (currentFilters.status === 'valid' && !status.isValid) return false;
+                if (currentFilters.status === 'expiring' && !status.isExpiringSoon) return false;
+                if (currentFilters.status === 'expired' && !status.isExpired) return false;
+                if (currentFilters.status === 'low' && !status.isLowStock) return false;
+
+                return true;
+            });
+
+            showingCount.textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                grid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            grid.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+
+            // Ordenar: primero vencidos, luego próximos a vencer, luego stock bajo, luego alfabético
+            filtered.sort((a, b) => {
+                const stA = getMedicationStatus(a);
+                const stB = getMedicationStatus(b);
+                if (stA.isExpired !== stB.isExpired) return stA.isExpired ? -1 : 1;
+                if (stA.isExpiringSoon !== stB.isExpiringSoon) return stA.isExpiringSoon ? -1 : 1;
+                if (stA.isLowStock !== stB.isLowStock) return stA.isLowStock ? -1 : 1;
+                return a.name.localeCompare(b.name);
+            });
+
+            grid.innerHTML = filtered.map(med => {
+                const status = getMedicationStatus(med);
+                const iconName = getPresentationIcon(med.presentation);
+
+                // Estilos de borde superior según prioridad de alerta
+                let cardBorderClass = 'border-slate-200 hover:border-teal-300';
+                let expiryBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Vence: ${formatDisplayDate(med.expiryDate)}
+                </span>`;
+
+                if (status.isExpired) {
+                    cardBorderClass = 'border-rose-300 ring-1 ring-rose-100';
+                    expiryBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">
+                        <i data-lucide="alert-octagon" class="w-3.5 h-3.5"></i> Vencido (${formatDisplayDate(med.expiryDate)})
+                    </span>`;
+                } else if (status.isExpiringSoon) {
+                    cardBorderClass = 'border-amber-300 ring-1 ring-amber-100';
+                    expiryBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                        <i data-lucide="clock" class="w-3.5 h-3.5"></i> Vence en ${status.daysUntilExpiry}d (${formatDisplayDate(med.expiryDate)})
+                    </span>`;
+                }
+
+                const lowStockBadge = status.isLowStock
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-100 text-orange-800 border border-orange-200">
+                        <i data-lucide="trending-down" class="w-3 h-3"></i> Stock bajo (Mín: ${med.minStock})
+                    </span>`
+                    : '';
+
+                return `
+                <article class="bg-white rounded-2xl border ${cardBorderClass} shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden fade-in">
+                    <div class="p-4 sm:p-5 space-y-3.5">
+                        <!-- Cabecera Tarjeta: Nombre, Genérico, Dosis, Laboratorio y Botones Editar/Eliminar -->
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-start gap-3 min-w-0">
+                                <div class="p-2.5 rounded-xl bg-teal-50 text-teal-700 shrink-0 mt-0.5">
+                                    <i data-lucide="${iconName}" class="w-5 h-5"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <h3 class="font-bold text-slate-900 text-base leading-snug truncate">${escapeHTML(med.name)}</h3>
+                                    <p class="text-xs font-medium text-teal-700 truncate">
+                                        ${escapeHTML(med.generic)}${med.dosage ? ` • ${escapeHTML(med.dosage)}` : ''}
+                                    </p>
+                                    ${med.lab ? `<p class="text-[11px] text-slate-400 truncate">Lab: ${escapeHTML(med.lab)}</p>` : ''}
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button onclick="openMedModal('${med.id}')" class="p-2 text-slate-400 hover:text-teal-600 hover:bg-teal-50 rounded-xl transition-colors" title="Editar medicamento">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="promptDeleteMed('${med.id}')" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors" title="Eliminar medicamento">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Etiquetas de Categoría, Presentación, Ubicación/Lote y Stock Bajo -->
+                        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                            ${med.category ? `
+                            <span class="px-2.5 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-100 font-semibold">
+                                ${escapeHTML(med.category)}
+                            </span>` : ''}
+                            <span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+                                ${escapeHTML(med.presentation)}
+                            </span>
+                            ${med.location ? `
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-sky-50 text-sky-700 font-medium">
+                                <i data-lucide="map-pin" class="w-3 h-3"></i> ${escapeHTML(med.location)}
+                            </span>` : ''}
+                            ${lowStockBadge}
+                        </div>
+
+                        <!-- Uso / Síntomas y Notas -->
+                        <div class="space-y-1.5 text-xs text-slate-600 bg-slate-50/80 p-3 rounded-xl border border-slate-100">
+                            ${med.usage ? `
+                            <div class="flex items-start gap-1.5">
+                                <span class="font-semibold text-slate-700 shrink-0">Uso:</span>
+                                <span>${escapeHTML(med.usage)}</span>
+                            </div>` : ''}
+                            ${med.notes ? `
+                            <div class="flex items-start gap-1.5">
+                                <span class="font-semibold text-slate-700 shrink-0">Dosis/Nota:</span>
+                                <span class="text-slate-500 line-clamp-2" title="${escapeHTML(med.notes)}">${escapeHTML(med.notes)}</span>
+                            </div>` : ''}
+                            ${!med.usage && !med.notes ? `<span class="text-slate-400 italic">Sin notas adicionales registradas.</span>` : ''}
+                        </div>
+
+                        <!-- Estado de Vencimiento -->
+                        <div class="pt-0.5">
+                            ${expiryBadge}
+                        </div>
+                    </div>
+
+                    <!-- Pie de Tarjeta: Control Rápido de Stock (+1 / -1) -->
+                    <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+                        <div>
+                            <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400 block">Disponible</span>
+                            <div class="flex items-baseline gap-1">
+                                <span class="text-lg font-bold ${med.quantity === 0 ? 'text-rose-600' : (status.isLowStock ? 'text-orange-600' : 'text-slate-900')}">
+                                    ${med.quantity}
+                                </span>
+                                <span class="text-xs font-medium text-slate-500">${escapeHTML(med.unit)}</span>
+                            </div>
+                        </div>
+
+                        <!-- Botones rápidos -1 / +1 -->
+                        <div class="flex items-center gap-1.5">
+                            <button 
+                                onclick="adjustQuantity('${med.id}', -1)" 
+                                ${med.quantity <= 0 ? 'disabled' : ''}
+                                class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm border transition-all active:scale-90 ${med.quantity <= 0 ? 'bg-slate-100 text-slate-300 border-slate-200 cursor-not-allowed' : 'bg-white text-slate-700 border-slate-300 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 shadow-2xs'}"
+                                title="Descontar 1 unidad (toma)">
+                                -1
+                            </button>
+                            <button 
+                                onclick="adjustQuantity('${med.id}', 1)" 
+                                class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm bg-teal-600 text-white hover:bg-teal-700 shadow-xs transition-all active:scale-90"
+                                title="Reponer 1 unidad">
+                                +1
+                            </button>
+                        </div>
+                    </div>
+                </article>
+                `;
+            }).join('');
+        }
+
+        // 5. Ajuste rápido de cantidad (+1 / -1) y registro en historial
+        function adjustQuantity(id, delta) {
+            const index = medications.findIndex(m => m.id === id);
+            if (index === -1) return;
+
+            const med = medications[index];
+            const currentQty = Number(med.quantity) || 0;
+            const newQty = Math.max(0, currentQty + delta);
+
+            if (newQty === currentQty) return;
+
+            med.quantity = newQty;
+            medications[index] = med;
+
+            // Registrar en historial
+            addHistoryEntry({
+                medName: `${med.name} (${med.generic})`,
+                action: delta < 0 ? 'consumo' : 'reposicion',
+                delta: delta,
+                newQty: newQty,
+                unit: med.unit
+            });
+
+            saveToStorage();
+            renderAll();
+
+            const actionText = delta < 0 ? 'Toma registrada (-1)' : 'Unidad repuesta (+1)';
+            showToast(`${actionText}: ${med.name} → ${newQty} ${med.unit}`, delta < 0 ? 'info' : 'success');
+        }
+
+        // Registrar entrada en el historial de movimientos
+        function addHistoryEntry(entry) {
+            movementHistory.unshift({
+                id: 'hist-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5),
+                ...entry,
+                timestamp: new Date().toISOString()
+            });
+            // Mantener máximo últimos 60 registros para ligereza
+            if (movementHistory.length > 60) {
+                movementHistory = movementHistory.slice(0, 60);
+            }
+        }
+
+        // 4. Funciones de Búsqueda y Filtrado
+        function handleSearch(val) {
+            currentFilters.search = val;
+            const clearBtn = document.getElementById('clear-search-btn');
+            if (val.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+            renderMedicationsGrid();
+            lucide.createIcons();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('search-input');
+            input.value = '';
+            handleSearch('');
+            input.focus();
+        }
+
+        function handlePresentationFilter(val) {
+            currentFilters.presentation = val;
+            renderMedicationsGrid();
+            lucide.createIcons();
+        }
+
+        function handleCategoryFilter(val) {
+            currentFilters.category = val;
+            renderMedicationsGrid();
+            lucide.createIcons();
+        }
+
+        function scrollToTopAndReset() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openAndroidGuideModal() {
+            document.getElementById('android-guide-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeAndroidGuideModal() {
+            document.getElementById('android-guide-modal').classList.add('hidden');
+        }
+
+        function setStatusFilter(status) {
+            currentFilters.status = status;
+
+            // Actualizar estilos de las píldoras
+            document.querySelectorAll('.status-pill').forEach(btn => {
+                if (btn.dataset.status === status) {
+                    btn.className = 'status-pill active px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-teal-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'status-pill px-3 py-1.5 rounded-xl text-xs font-medium transition-all bg-slate-100 text-slate-600 hover:bg-slate-200';
+                }
+            });
+
+            renderMedicationsGrid();
+            lucide.createIcons();
+        }
+
+        function resetFilters() {
+            currentFilters = { search: '', status: 'all', category: 'all', presentation: 'all' };
+            document.getElementById('search-input').value = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            document.getElementById('category-filter').value = 'all';
+            document.getElementById('presentation-filter').value = 'all';
+            setStatusFilter('all');
+        }
+
+        // 3. Modal Agregar / Editar Medicamento
+        function openMedModal(medId = null) {
+            const modal = document.getElementById('med-modal');
+            const form = document.getElementById('med-form');
+            const title = document.getElementById('modal-title');
+
+            form.reset();
+
+            if (medId) {
+                const med = medications.find(m => m.id === medId);
+                if (!med) return;
+                title.textContent = 'Editar Medicamento';
+                document.getElementById('med-id').value = med.id;
+                document.getElementById('med-name').value = med.name;
+                document.getElementById('med-generic').value = med.generic;
+                document.getElementById('med-lab').value = med.lab || '';
+                document.getElementById('med-dosage').value = med.dosage || '';
+                document.getElementById('med-category').value = med.category || 'Analgésico / Fiebre';
+                document.getElementById('med-presentation').value = med.presentation;
+                document.getElementById('med-quantity').value = med.quantity;
+                document.getElementById('med-unit').value = med.unit;
+                document.getElementById('med-min-stock').value = med.minStock;
+                document.getElementById('med-expiry').value = med.expiryDate;
+                document.getElementById('med-location').value = med.location || '';
+                document.getElementById('med-usage').value = med.usage || '';
+                document.getElementById('med-notes').value = med.notes || '';
+            } else {
+                title.textContent = 'Agregar Nuevo Medicamento';
+                document.getElementById('med-id').value = '';
+                document.getElementById('med-category').value = 'Analgésico / Fiebre';
+                document.getElementById('med-presentation').value = 'Tabletas';
+                document.getElementById('med-unit').value = 'tabletas';
+                document.getElementById('med-min-stock').value = 5;
+                // Sugerir fecha por defecto a 1 año
+                document.getElementById('med-expiry').value = getRelativeDateString(365);
+            }
+
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+            setTimeout(() => document.getElementById('med-name').focus(), 50);
+        }
+
+        function closeMedModal() {
+            document.getElementById('med-modal').classList.add('hidden');
+        }
+
+        // Sugerir unidad automáticamente al cambiar presentación (solo si es nuevo)
+        function autoSuggestUnit(presentation) {
+            const id = document.getElementById('med-id').value;
+            if (id) return; // No sobreescribir al editar
+            const unitMap = {
+                'Tabletas': 'tabletas',
+                'Jarabe': 'ml',
+                'Gotas': 'ml',
+                'Crema': 'tubo',
+                'Inyectable': 'ampollas',
+                'Sobres': 'sobres',
+                'Otro': 'unidades'
+            };
+            document.getElementById('med-unit').value = unitMap[presentation] || 'unidades';
+        }
+
+        function saveMedication(event) {
+            event.preventDefault();
+
+            const id = document.getElementById('med-id').value;
+            const medData = {
+                id: id || 'med-' + Date.now(),
+                name: document.getElementById('med-name').value.trim(),
+                generic: document.getElementById('med-generic').value.trim(),
+                lab: document.getElementById('med-lab').value.trim(),
+                dosage: document.getElementById('med-dosage').value.trim(),
+                category: document.getElementById('med-category').value,
+                presentation: document.getElementById('med-presentation').value,
+                quantity: parseInt(document.getElementById('med-quantity').value, 10) || 0,
+                unit: document.getElementById('med-unit').value.trim() || 'unidades',
+                minStock: parseInt(document.getElementById('med-min-stock').value, 10) || 0,
+                expiryDate: document.getElementById('med-expiry').value,
+                location: document.getElementById('med-location').value.trim(),
+                usage: document.getElementById('med-usage').value.trim(),
+                notes: document.getElementById('med-notes').value.trim()
+            };
+
+            if (id) {
+                const idx = medications.findIndex(m => m.id === id);
+                if (idx !== -1) {
+                    medications[idx] = medData;
+                    showToast(`Medicamento "${medData.name}" actualizado.`, 'success');
+                }
+            } else {
+                medications.unshift(medData);
+                addHistoryEntry({
+                    medName: `${medData.name} (${medData.generic})`,
+                    action: 'nuevo',
+                    delta: medData.quantity,
+                    newQty: medData.quantity,
+                    unit: medData.unit
+                });
+                showToast(`"${medData.name}" agregado al botiquín.`, 'success');
+            }
+
+            saveToStorage();
+            closeMedModal();
+            renderAll();
+        }
+
+        // Eliminar medicamento con modal de confirmación
+        function promptDeleteMed(id) {
+            const med = medications.find(m => m.id === id);
+            if (!med) return;
+
+            openConfirmModal({
+                title: 'Eliminar medicamento',
+                message: `¿Seguro que deseas eliminar "${med.name}" (${med.generic}) de tu botiquín? Esta acción no se puede deshacer.`,
+                confirmText: 'Sí, eliminar',
+                onConfirm: () => {
+                    medications = medications.filter(m => m.id !== id);
+                    saveToStorage();
+                    renderAll();
+                    showToast(`"${med.name}" eliminado del inventario.`, 'info');
+                }
+            });
+        }
+
+        // Limpiar ejemplos / vaciar todo
+        function promptClearData() {
+            openConfirmModal({
+                title: 'Vaciar todo el botiquín',
+                message: 'Se borrarán todos los medicamentos e historial actuales para que puedas comenzar tu inventario desde cero. ¿Deseas continuar?',
+                confirmText: 'Vaciar todo',
+                onConfirm: () => {
+                    medications = [];
+                    movementHistory = [];
+                    isDemoData = false;
+                    saveToStorage();
+                    renderAll();
+                    showToast('Inventario limpiado. ¡Listo para agregar tus medicamentos!', 'success');
+                }
+            });
+        }
+
+        // Modal de Historial de Movimientos
+        function toggleHistoryModal(show) {
+            const modal = document.getElementById('history-modal');
+            if (!show) {
+                modal.classList.add('hidden');
+                return;
+            }
+
+            const list = document.getElementById('history-list');
+            if (movementHistory.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-8 text-slate-400">
+                        <i data-lucide="clipboard-list" class="w-10 h-10 mx-auto mb-2 opacity-50"></i>
+                        <p class="text-sm">Aún no hay movimientos registrados.</p>
+                        <p class="text-xs mt-1">Usa los botones +1 o -1 en tus medicamentos para registrar tomas.</p>
+                    </div>
+                `;
+            } else {
+                list.innerHTML = movementHistory.map(item => {
+                    const dateObj = new Date(item.timestamp);
+                    const timeStr = dateObj.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) + ' ' +
+                                    dateObj.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+                    let badge = '';
+                    if (item.action === 'consumo') {
+                        badge = `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-rose-100 text-rose-700">${item.delta} ${escapeHTML(item.unit)}</span>`;
+                    } else if (item.action === 'reposicion') {
+                        badge = `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-700">+${item.delta} ${escapeHTML(item.unit)}</span>`;
+                    } else {
+                        badge = `<span class="px-2 py-0.5 rounded-md text-xs font-bold bg-teal-100 text-teal-700">Ingreso (${item.newQty})</span>`;
+                    }
+
+                    return `
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100 text-sm">
+                            <div>
+                                <div class="font-semibold text-slate-800">${escapeHTML(item.medName)}</div>
+                                <div class="text-xs text-slate-400">${timeStr} • Stock resultante: <strong>${item.newQty} ${escapeHTML(item.unit)}</strong></div>
+                            </div>
+                            <div>${badge}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function clearHistoryLog() {
+            movementHistory = [];
+            saveToStorage();
+            toggleHistoryModal(true);
+            showToast('Historial de movimientos borrado.', 'info');
+        }
+
+        // 6. Funciones de Respaldo Gratuito (JSON & CSV/Excel)
+        function toggleBackupMenu() {
+            const menu = document.getElementById('backup-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // Exportar base de datos completa en JSON
+        function exportJSON() {
+            const backupPayload = {
+                app: 'BotiquinHogar',
+                version: '1.0',
+                exportedAt: new Date().toISOString(),
+                medications,
+                movementHistory
+            };
+
+            const dataStr = JSON.stringify(backupPayload, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+
+            const dateTag = new Date().toISOString().split('T')[0];
+            triggerDownload(url, `botiquin-hogar-respaldo-${dateTag}.json`);
+            showToast('Respaldo JSON descargado correctamente.', 'success');
+        }
+
+        // Importar respaldo JSON
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || !Array.isArray(parsed.medications)) {
+                        throw new Error('Formato de archivo inválido');
+                    }
+
+                    openConfirmModal({
+                        title: 'Restaurar copia de seguridad',
+                        message: `Se encontraron ${parsed.medications.length} medicamento(s) en el archivo. Esto reemplazará tu lista actual. ¿Continuar?`,
+                        confirmText: 'Sí, restaurar',
+                        onConfirm: () => {
+                            medications = parsed.medications;
+                            movementHistory = Array.isArray(parsed.movementHistory) ? parsed.movementHistory : [];
+                            isDemoData = false;
+                            saveToStorage();
+                            renderAll();
+                            showToast(`¡Respaldo restaurado! (${medications.length} medicamentos cargados)`, 'success');
+                        }
+                    });
+                } catch (err) {
+                    showToast('Error: El archivo seleccionado no es un respaldo JSON válido.', 'error');
+                } finally {
+                    event.target.value = ''; // Reset input
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Exportar listado compatible con Excel (CSV con BOM UTF-8 para tildes y ñ)
+        function exportCSV() {
+            if (medications.length === 0) {
+                showToast('No hay medicamentos para exportar.', 'error');
+                return;
+            }
+
+            const headers = [
+                'Nombre Comercial',
+                'Principio Activo / Generico',
+                'Laboratorio',
+                'Dosis / Concentracion',
+                'Categoria',
+                'Presentacion',
+                'Cantidad Disponible',
+                'Unidad',
+                'Stock Minimo Alerta',
+                'Fecha Vencimiento',
+                'Estado',
+                'Ubicacion / Lote',
+                'Uso / Sintomas',
+                'Notas / Dosis Habitual'
+            ];
+
+            const rows = medications.map(med => {
+                const st = getMedicationStatus(med);
+                let estadoTexto = 'Vigente';
+                if (st.isExpired) estadoTexto = 'VENCIDO';
+                else if (st.isExpiringSoon) estadoTexto = `Por vencer (${st.daysUntilExpiry} dias)`;
+                if (st.isLowStock) estadoTexto += ' - STOCK BAJO';
+
+                return [
+                    med.name,
+                    med.generic,
+                    med.lab || '',
+                    med.dosage || '',
+                    med.category || '',
+                    med.presentation,
+                    med.quantity,
+                    med.unit,
+                    med.minStock,
+                    med.expiryDate,
+                    estadoTexto,
+                    med.location || '',
+                    med.usage || '',
+                    med.notes || ''
+                ].map(field => `"${String(field).replace(/"/g, '""')}"`).join(';'); // Punto y coma abre directo en columnas en Excel en español
+            });
+
+            // \uFEFF añade el Byte Order Mark (BOM) UTF-8 para que Excel reconozca acentos y ñ perfectamente
+            const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const dateTag = new Date().toISOString().split('T')[0];
+            triggerDownload(url, `inventario-botiquin-${dateTag}.csv`);
+            showToast('Archivo CSV listo para abrir en Excel.', 'success');
+        }
+
+        function triggerDownload(url, filename) {
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // Sistema de Modal de Confirmación Personalizado
+        let confirmCallback = null;
+
+        function openConfirmModal({ title, message, confirmText = 'Confirmar', onConfirm }) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const btn = document.getElementById('confirm-action-btn');
+            btn.textContent = confirmText;
+
+            confirmCallback = onConfirm;
+            btn.onclick = () => {
+                if (confirmCallback) confirmCallback();
+                closeConfirmModal();
+            };
+
+            document.getElementById('confirm-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        // Sistema de Notificaciones Toast
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const colors = {
+                success: 'bg-teal-800 text-white border-teal-700',
+                error: 'bg-rose-700 text-white border-rose-600',
+                info: 'bg-slate-800 text-white border-slate-700'
+            };
+
+            const icons = {
+                success: 'check-circle',
+                error: 'alert-circle',
+                info: 'info'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium fade-in ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i>
+                <span>${escapeHTML(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(6px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3200);
+        }
+
+        // Prevención básica de XSS al renderizar texto ingresado por usuario
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
