@@ -10,9 +10,10 @@
     <meta name="application-name" content="Botiquín Hogar">
     <meta name="description" content="Gestor gratuito y offline de medicamentos disponibles en el hogar para Android y Web.">
     <title>Botiquín Hogar | App Android & Web</title>
-    <!-- Manifiesto PWA y Favicon SVG inyectados dinámicamente -->
-    <link id="pwa-manifest-link" rel="manifest">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f766e'/%3E%3Cpath d='M216 116h80v100h100v80H296v100h-80V296H116v-80h100V116z' fill='%23ffffff'/%3E%3C/svg%3E">
+    <!-- Manifiesto PWA y Favicon -->
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link rel="icon" type="image/png" href="./icon-192.png">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -740,93 +741,21 @@
     <!-- ===================================================================== -->
     <script>
         // =====================================================================
-        // 0. INICIALIZACIÓN PWA (MANIFEST DINÁMICO + SERVICE WORKER OFFLINE)
+        // 0. INICIALIZACIÓN PWA (SERVICE WORKER REAL + INSTALACIÓN ANDROID)
         // =====================================================================
         let deferredInstallPrompt = null;
 
         (function initPWA() {
-            // 1. Generar icono SVG embebido en Data URI
-            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0f766e"/><path d="M216 116h80v100h100v80H296v100h-80V296H116v-80h100V116z" fill="#ffffff"/></svg>`;
-            const iconDataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
-
-            // 2. Generar manifest.json dinámicamente mediante Blob URL
-            const manifestObject = {
-                name: 'Botiquín Hogar - Gestión de Medicamentos',
-                short_name: 'Botiquín Hogar',
-                description: 'Aplicación gratuita y offline para gestionar los medicamentos disponibles en el hogar.',
-                start_url: window.location.href,
-                scope: './',
-                display: 'standalone',
-                orientation: 'portrait-primary',
-                background_color: '#f8fafc',
-                theme_color: '#0f766e',
-                lang: 'es',
-                categories: ['medical', 'health', 'utilities'],
-                icons: [
-                    {
-                        src: iconDataUri,
-                        sizes: '192x192',
-                        type: 'image/svg+xml',
-                        purpose: 'any maskable'
-                    },
-                    {
-                        src: iconDataUri,
-                        sizes: '512x512',
-                        type: 'image/svg+xml',
-                        purpose: 'any maskable'
-                    }
-                ]
-            };
-
-            try {
-                const manifestBlob = new Blob([JSON.stringify(manifestObject)], { type: 'application/manifest+json' });
-                const manifestUrl = URL.createObjectURL(manifestBlob);
-                const manifestLink = document.getElementById('pwa-manifest-link');
-                if (manifestLink) {
-                    manifestLink.setAttribute('href', manifestUrl);
-                }
-            } catch (err) {
-                console.warn('No se pudo generar el manifiesto dinámico:', err);
-            }
-
-            // 3. Registrar Service Worker integrado mediante Blob URL para caché offline
+            // Registrar Service Worker real (sw.js) requerido por PWABuilder y Play Store
             if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-                const swCode = `
-                    const CACHE_NAME = 'botiquin-hogar-offline-v1';
-                    self.addEventListener('install', (event) => {
-                        self.skipWaiting();
-                    });
-                    self.addEventListener('activate', (event) => {
-                        event.waitUntil(clients.claim());
-                    });
-                    self.addEventListener('fetch', (event) => {
-                        if (event.request.method !== 'GET') return;
-                        event.respondWith(
-                            caches.open(CACHE_NAME).then((cache) => {
-                                return fetch(event.request)
-                                    .then((networkResponse) => {
-                                        if (networkResponse && networkResponse.status === 200) {
-                                            cache.put(event.request, networkResponse.clone());
-                                        }
-                                        return networkResponse;
-                                    })
-                                    .catch(() => cache.match(event.request));
-                            })
-                        );
-                    });
-                `;
-                try {
-                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
-                    const swUrl = URL.createObjectURL(swBlob);
-                    navigator.serviceWorker.register(swUrl).catch(() => {
-                        // En entornos sandboxed con Blob URL puede restringirse el scope; el fallback con LocalStorage sigue 100% operativo
-                    });
-                } catch (e) {
-                    // Fallback silencioso
-                }
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('./sw.js')
+                        .then((reg) => console.log('Service Worker registrado:', reg.scope))
+                        .catch((err) => console.warn('Error registrando SW:', err));
+                });
             }
 
-            // 4. Capturar evento nativo de instalación en Chrome Android
+            // Capturar evento nativo de instalación en Chrome Android
             window.addEventListener('beforeinstallprompt', (e) => {
                 e.preventDefault();
                 deferredInstallPrompt = e;
