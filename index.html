@@ -274,7 +274,7 @@
 
             <div class="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
                 <div id="free-quota-indicator" class="text-xs text-slate-500">
-                    Plan Gratis: <strong id="free-quota-count" class="text-slate-800">0/10</strong> medicinas
+                    Plan Gratis: <strong id="free-quota-count" class="text-slate-800">0/5</strong> medicinas
                 </div>
                 <button onclick="openAddProfileModal()" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-200 rounded-xl hover:bg-teal-100 transition-colors">
                     <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
@@ -790,7 +790,7 @@
                     <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
                         <div class="font-bold text-slate-700 text-sm">Plan Gratuito (Actual)</div>
                         <ul class="space-y-1.5 text-xs text-slate-600">
-                            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-teal-600 shrink-0"></i> Hasta 10 medicamentos</li>
+                            <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-teal-600 shrink-0"></i> Hasta 5 medicamentos</li>
                             <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-teal-600 shrink-0"></i> 1 perfil general del hogar</li>
                             <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-teal-600 shrink-0"></i> Alertas de vencimiento y CSV</li>
                         </ul>
@@ -1051,7 +1051,7 @@
         // CONFIGURACIÓN COMERCIAL PRO (Personaliza aquí tus enlaces de cobro)
         // =====================================================================
         const PRO_CONFIG = {
-            freeLimit: 10, // Máximo de medicamentos en plan gratuito
+            freeLimit: 5, // Máximo de medicamentos en plan gratuito
             gumroadUrl: 'https://gumroad.com', // Reemplaza con tu enlace de producto Gumroad
             paypalUrl: 'https://www.paypal.com', // Reemplaza con tu enlace PayPal.me o Checkout
             googlePlayProductId: 'botiquin_hogar_pro_lifetime',
@@ -1222,23 +1222,6 @@
                     location: 'Cocina / Alacena',
                     usage: 'Acidez / Indigestión',
                     notes: 'Disolver 1 sobre en medio vaso de agua después de comidas.'
-                },
-                {
-                    id: 'med-6',
-                    profileId: 'profile-default',
-                    name: 'Bepanthen Pomada',
-                    generic: 'Dexpantenol',
-                    lab: 'Bayer',
-                    dosage: '5%',
-                    category: 'Primeros Auxilios',
-                    presentation: 'Crema',
-                    quantity: 1,
-                    unit: 'tubo',
-                    minStock: 1,
-                    expiryDate: getRelativeDateString(310),
-                    location: 'Botiquín baño',
-                    usage: 'Heridas leves / Irritación',
-                    notes: 'Aplicar capa fina sobre piel limpia 2 veces al día.'
                 }
             ];
         }
