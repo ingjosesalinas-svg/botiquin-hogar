@@ -1,4 +1,4 @@
-const CACHE_NAME = 'botiquin-hogar-v4';
+const CACHE_NAME = 'botiquin-hogar-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
