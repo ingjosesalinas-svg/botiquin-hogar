@@ -25,8 +25,8 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
-      - name: Generar iconos
-        run: npx @capacitor/assets generate --android
+      - name: Aplicar iconos
+        run: cp -r android-res/* android/app/src/main/res/
       - name: Permisos de alarmas
         run: |
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n</manifest>#' android/app/src/main/AndroidManifest.xml
