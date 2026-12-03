@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#0f766e">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,7 +21,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@0.469.0"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -78,7 +78,6 @@
         .no-tap-highlight {
             -webkit-tap-highlight-color: transparent;
         }
-        /* Estilos exclusivos de impresión para el Reporte PDF Médico */
         @media print {
             body * {
                 visibility: hidden;
@@ -151,6 +150,12 @@
 
                 <!-- Acciones Rápidas (Desktop y Móvil) -->
                 <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <!-- Botón Configurar Farmacia Aliada / Preferida -->
+                    <button onclick="openPharmacySettingsModal()" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-semibold text-white md:text-emerald-800 bg-emerald-600 md:bg-emerald-50 border border-emerald-500/50 md:border-emerald-200 rounded-xl hover:bg-emerald-700 md:hover:bg-emerald-100 transition-colors" title="Configurar farmacia para reponer medicamentos">
+                        <i data-lucide="store" class="w-4 h-4 text-emerald-100 md:text-emerald-600"></i>
+                        <span class="hidden sm:inline" id="header-pharmacy-label">Farmacia</span>
+                    </button>
+
                     <!-- Botón Actualizar / Gestionar PRO -->
                     <button id="header-pro-btn" onclick="openProModal()" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-bold text-amber-950 bg-gradient-to-r from-amber-300 to-amber-400 border border-amber-400 rounded-xl hover:from-amber-400 hover:to-amber-500 shadow-xs transition-all active:scale-95">
                         <i data-lucide="crown" class="w-4 h-4 text-amber-900"></i>
@@ -158,16 +163,10 @@
                     </button>
 
                     <!-- Botón Reporte PDF Médico (PRO) -->
-                    <button onclick="openMedicalPdfModal()" class="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-teal-50 hover:text-teal-700 hover:border-teal-200 transition-colors" title="Generar Ficha Médica PDF para consulta">
+                    <button onclick="openMedicalPdfModal()" class="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-teal-50 hover:text-teal-700 hover:border-teal-200 transition-colors" title="Generar Ficha Médica PDF para consulta">
                         <i data-lucide="file-text" class="w-4 h-4 text-teal-600"></i>
                         <span>PDF Médico</span>
                         <span class="px-1.5 py-0.2 text-[10px] font-bold rounded bg-amber-100 text-amber-800">PRO</span>
-                    </button>
-
-                    <!-- Botón Recordatorios (PRO) -->
-                    <button onclick="openRemindersModal()" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-teal-50 hover:text-teal-700 hover:border-teal-200 transition-colors" title="Alarmas y horarios de medicación">
-                        <i data-lucide="bell" class="w-4 h-4 text-amber-600"></i>
-                        <span>Recordatorios</span>
                     </button>
 
                     <!-- Menú Respaldo / Historial / Android -->
@@ -178,6 +177,10 @@
                         </button>
                         <div id="backup-menu" class="hidden origin-top-right absolute right-0 mt-2 w-64 rounded-2xl shadow-lg bg-white ring-1 ring-black ring-opacity-5 border border-slate-100 divide-y divide-slate-100 z-40">
                             <div class="p-1.5">
+                                <button onclick="openPharmacySettingsModal(); toggleBackupMenu()" class="w-full text-left flex items-center gap-2.5 px-3 py-2 text-sm text-emerald-700 hover:bg-emerald-50 rounded-xl transition-colors">
+                                    <i data-lucide="store" class="w-4 h-4 text-emerald-600"></i>
+                                    <span class="font-semibold">Farmacia de Reposición</span>
+                                </button>
                                 <button onclick="openMedicalPdfModal(); toggleBackupMenu()" class="w-full text-left flex items-center justify-between px-3 py-2 text-sm text-slate-700 hover:bg-teal-50 hover:text-teal-700 rounded-xl transition-colors">
                                     <span class="flex items-center gap-2.5">
                                         <i data-lucide="file-text" class="w-4 h-4 text-teal-600"></i>
@@ -268,9 +271,7 @@
 
         <!-- Barra de Perfiles Familiares (PRO) + Límite Plan Gratuito -->
         <section class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0" id="profiles-bar">
-                <!-- Los botones de perfil familiar se renderizan dinámicamente -->
-            </div>
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0" id="profiles-bar"></div>
 
             <div class="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
                 <div id="free-quota-indicator" class="text-xs text-slate-500">
@@ -462,9 +463,9 @@
                 <span class="text-[10px] font-semibold">Botiquín</span>
             </button>
 
-            <button onclick="openRemindersModal()" class="flex flex-col items-center justify-center gap-0.5 py-1 text-slate-600 hover:text-teal-700 active:scale-95 transition-transform">
-                <i data-lucide="bell" class="w-5 h-5"></i>
-                <span class="text-[10px] font-medium">Alarmas</span>
+            <button onclick="openPharmacySettingsModal()" class="flex flex-col items-center justify-center gap-0.5 py-1 text-emerald-700 active:scale-95 transition-transform">
+                <i data-lucide="store" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold">Farmacia</span>
             </button>
 
             <button onclick="openMedModal()" class="flex flex-col items-center justify-center gap-0.5 py-1 text-slate-600 hover:text-teal-700 active:scale-95 transition-transform">
@@ -474,9 +475,9 @@
                 <span class="text-[10px] font-semibold text-teal-700">Agregar</span>
             </button>
 
-            <button onclick="openMedicalPdfModal()" class="flex flex-col items-center justify-center gap-0.5 py-1 text-slate-600 hover:text-teal-700 active:scale-95 transition-transform">
-                <i data-lucide="file-text" class="w-5 h-5"></i>
-                <span class="text-[10px] font-medium">PDF Médico</span>
+            <button onclick="openRemindersModal()" class="flex flex-col items-center justify-center gap-0.5 py-1 text-slate-600 hover:text-teal-700 active:scale-95 transition-transform">
+                <i data-lucide="bell" class="w-5 h-5"></i>
+                <span class="text-[10px] font-medium">Alarmas</span>
             </button>
 
             <button onclick="openProModal()" class="flex flex-col items-center justify-center gap-0.5 py-1 text-amber-600 active:scale-95 transition-transform">
@@ -517,15 +518,12 @@
             <form id="med-form" onsubmit="saveMedication(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
                 <input type="hidden" id="med-id">
 
-                <!-- Selector de Perfil Familiar dentro del formulario -->
                 <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
                     <label for="med-profile" class="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
                         <i data-lucide="users" class="w-4 h-4 text-teal-600"></i>
                         <span>Botiquín / Perfil:</span>
                     </label>
-                    <select id="med-profile" class="px-3 py-1.5 text-sm font-semibold border border-slate-300 rounded-xl bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
-                        <!-- Se llena dinámicamente -->
-                    </select>
+                    <select id="med-profile" class="px-3 py-1.5 text-sm font-semibold border border-slate-300 rounded-xl bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"></select>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -765,7 +763,6 @@
     <!-- ===================================================================== -->
     <div id="pro-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden fade-in my-6">
-            <!-- Header Dorado/Teal PRO -->
             <div class="px-6 py-5 bg-gradient-to-r from-slate-900 via-teal-900 to-slate-900 text-white flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <div class="p-2.5 bg-amber-400 text-slate-950 rounded-xl shadow-md">
@@ -785,7 +782,6 @@
             </div>
 
             <div class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
-                <!-- Comparativa Rápida Gratis vs PRO -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
                         <div class="font-bold text-slate-700 text-sm">Plan Gratuito (Actual)</div>
@@ -812,23 +808,19 @@
                     </div>
                 </div>
 
-                <!-- Botones de Compra (Gumroad, PayPal y Google Play Billing) -->
                 <div id="pro-purchase-section" class="space-y-3">
                     <div class="text-xs font-bold uppercase tracking-wider text-slate-500">1. Elige tu método de pago para obtener tu clave PRO:</div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <!-- Gumroad -->
                         <a id="link-gumroad" href="https://gumroad.com" target="_blank" rel="noopener" onclick="handlePaymentClick('Gumroad')" class="flex flex-col items-center justify-center p-3 rounded-xl border border-slate-200 bg-white hover:border-pink-400 hover:bg-pink-50/40 transition-all text-center group">
                             <span class="text-xs font-extrabold text-slate-900 group-hover:text-pink-700">Tarjeta / Gumroad</span>
                             <span class="text-[11px] text-slate-500 mt-0.5">Entrega clave al instante</span>
                         </a>
 
-                        <!-- PayPal / Mercado Pago -->
                         <a id="link-paypal" href="https://www.paypal.com" target="_blank" rel="noopener" onclick="handlePaymentClick('PayPal')" class="flex flex-col items-center justify-center p-3 rounded-xl border border-slate-200 bg-white hover:border-blue-400 hover:bg-blue-50/40 transition-all text-center group">
                             <span class="text-xs font-extrabold text-slate-900 group-hover:text-blue-700">PayPal / Checkout</span>
                             <span class="text-[11px] text-slate-500 mt-0.5">Pago internacional seguro</span>
                         </a>
 
-                        <!-- Google Play Billing -->
                         <button type="button" onclick="triggerGooglePlayBilling()" class="flex flex-col items-center justify-center p-3 rounded-xl border border-slate-200 bg-white hover:border-emerald-500 hover:bg-emerald-50/40 transition-all text-center group">
                             <span class="text-xs font-extrabold text-slate-900 group-hover:text-emerald-700">Google Play Billing</span>
                             <span class="text-[11px] text-slate-500 mt-0.5">Compra integrada Android</span>
@@ -836,13 +828,10 @@
                     </div>
                 </div>
 
-                <!-- Formulario de Activación de Clave -->
                 <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <label for="pro-license-input" class="text-xs font-bold uppercase tracking-wider text-slate-700">
-                            2. ¿Ya tienes tu clave de licencia? Actívala aquí:
-                        </label>
-                    </div>
+                    <label for="pro-license-input" class="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                        2. ¿Ya tienes tu clave de licencia? Actívala aquí:
+                    </label>
                     <form onsubmit="activateProLicense(event)" class="flex flex-col sm:flex-row gap-2">
                         <input 
                             type="text" 
@@ -854,12 +843,9 @@
                             Activar Licencia
                         </button>
                     </form>
-                    <p class="text-[11px] text-slate-500">
-                        Clave de prueba para demostración: <code class="px-1.5 py-0.5 bg-white border border-slate-200 rounded font-mono text-teal-700 select-all">BOTIQUIN-PRO-2026</code>
-                    </p>
+                    <p class="text-[11px] text-slate-500">Pega la clave completa que recibiste por correo (empieza con BHPRO.).</p>
                 </div>
 
-                <!-- Estado si ya es PRO -->
                 <div id="pro-already-active-box" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5 text-xs text-emerald-900">
                         <i data-lucide="badge-check" class="w-5 h-5 text-emerald-600 shrink-0"></i>
@@ -930,15 +916,12 @@
             </div>
 
             <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
-                <!-- Formulario crear alarma -->
                 <form onsubmit="addReminder(event)" class="bg-amber-50/60 border border-amber-200 p-4 rounded-2xl space-y-3">
                     <div class="text-xs font-bold uppercase tracking-wide text-amber-900">Programar nuevo horario de toma</div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Medicamento</label>
-                            <select id="rem-med-select" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                                <!-- Se llena con medicinas del usuario -->
-                            </select>
+                            <select id="rem-med-select" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">Hora de toma</label>
@@ -971,7 +954,6 @@
                     </div>
                 </form>
 
-                <!-- Lista de recordatorios activos -->
                 <div class="space-y-2">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Alarmas configuradas</span>
@@ -1006,7 +988,6 @@
                 </div>
             </div>
 
-            <!-- Área imprimible limpia -->
             <div id="medical-pdf-printable" class="p-6 sm:p-8 space-y-5 max-h-[78vh] overflow-y-auto bg-white text-slate-800">
                 <div class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-teal-700 pb-4">
                     <div>
@@ -1044,20 +1025,87 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- LÓGICA JAVASCRIPT DE LA APLICACIÓN + MÓDULO PRO                       -->
+    <!-- MODAL 9: CONFIGURAR FARMACIA DE REPOSICIÓN (WHATSAPP O WEB ONLINE)    -->
+    <!-- ===================================================================== -->
+    <div id="pharmacy-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden fade-in my-6">
+            <div class="px-6 py-4 bg-emerald-700 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="store" class="w-5 h-5"></i>
+                    <h2 class="text-lg font-bold">Farmacia para Reponer Medicamentos</h2>
+                </div>
+                <button onclick="closePharmacySettingsModal()" class="text-emerald-100 hover:text-white p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="savePharmacySettings(event)" class="p-6 space-y-4">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Cuando un medicamento esté <strong>próximo a vencer</strong>, <strong>vencido</strong> o con <strong>stock bajo</strong>, aparecerá un botón directo para cotizarlo y pedirlo en tu farmacia preferida.
+                </p>
+
+                <div>
+                    <label for="pharm-mode" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1">
+                        Canal de Compra / Pedido
+                    </label>
+                    <select id="pharm-mode" onchange="togglePharmacyModeFields()" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium">
+                        <option value="puntofarma">Punto Farma (Búsqueda Web Directa)</option>
+                        <option value="farmacenter">Farmacenter (Búsqueda Web Directa)</option>
+                        <option value="farmaoliva">Farmaoliva (Búsqueda Web Directa)</option>
+                        <option value="whatsapp">WhatsApp de Farmacia Local / Aliada</option>
+                        <option value="custom_url">Otra Tienda Online (URL personalizada)</option>
+                    </select>
+                </div>
+
+                <div id="pharm-whatsapp-fields" class="hidden space-y-3 bg-emerald-50/70 p-4 rounded-xl border border-emerald-200">
+                    <div>
+                        <label for="pharm-name" class="block text-xs font-bold text-slate-700 mb-1">
+                            Nombre de la Farmacia
+                        </label>
+                        <input type="text" id="pharm-name" placeholder="Ej. Farmacia San José - Villa Elisa" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label for="pharm-whatsapp" class="block text-xs font-bold text-slate-700 mb-1">
+                            Número de WhatsApp (con código de país, sin +)
+                        </label>
+                        <input type="tel" id="pharm-whatsapp" placeholder="Ej. 595981123456" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <p class="text-[11px] text-slate-500 mt-1">Al tocar "Pedir por WhatsApp" en un medicamento, se enviará el pedido prellenado a este número.</p>
+                    </div>
+                </div>
+
+                <div id="pharm-custom-url-field" class="hidden space-y-1.5">
+                    <label for="pharm-custom-url" class="block text-xs font-bold text-slate-700">
+                        URL de búsqueda de la farmacia (usa <code>{q}</code> donde va el nombre)
+                    </label>
+                    <input type="url" id="pharm-custom-url" placeholder="https://www.tufarmacia.com/buscar?q={q}" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closePharmacySettingsModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-xl hover:bg-slate-200">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2 text-sm font-bold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 shadow-xs">
+                        Guardar Preferencia
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA JAVASCRIPT DE LA APLICACIÓN + MÓDULO PRO + ENLACE FARMACIAS    -->
     <!-- ===================================================================== -->
     <script>
         // =====================================================================
-        // CONFIGURACIÓN COMERCIAL PRO (Personaliza aquí tus enlaces de cobro)
+        // CONFIGURACIÓN COMERCIAL PRO & FARMACIA POR DEFECTO
         // =====================================================================
         const PRO_CONFIG = {
-            freeLimit: 5, // Máximo de medicamentos en plan gratuito
-            gumroadUrl: 'https://gumroad.com', // Reemplaza con tu enlace de producto Gumroad
-            paypalUrl: 'https://www.paypal.com', // Reemplaza con tu enlace PayPal.me o Checkout
+            freeLimit: 5,
+            gumroadUrl: 'https://gumroad.com',
+            paypalUrl: 'https://www.paypal.com',
             googlePlayProductId: 'botiquin_hogar_pro_lifetime',
-            // Claves válidas de activación (puedes añadir prefijos o claves personalizadas)
-            validKeys: ['BOTIQUIN-PRO-2026', 'FAMILIA-PRO-VIP', 'SALUD-PRO-100'],
-            validKeyPrefix: 'BHPRO-' // Cualquier clave que empiece con BHPRO- (ej. BHPRO-9482) también activa PRO
+            validKeys: [],
+            validKeyPrefix: 'BHPRO-'
         };
 
         // Claves de almacenamiento local (LocalStorage)
@@ -1068,8 +1116,9 @@
         const STORAGE_KEY_PROFILES = 'botiquin_hogar_profiles_v1';
         const STORAGE_KEY_ACTIVE_PROFILE = 'botiquin_hogar_active_profile_v1';
         const STORAGE_KEY_REMINDERS = 'botiquin_hogar_reminders_v1';
+        const STORAGE_KEY_PHARMACY = 'botiquin_hogar_pharmacy_v1';
 
-        // Estado global de la aplicación
+        // Estado global
         let medications = [];
         let movementHistory = [];
         let isDemoData = false;
@@ -1081,7 +1130,14 @@
         let triggeredAlarmsToday = {};
         let currentRingingReminder = null;
 
-        // Estado de filtros
+        // Configuración de farmacia preferida para reponer medicamentos
+        let pharmacyConfig = {
+            mode: 'puntofarma', // 'puntofarma' | 'farmacenter' | 'farmaoliva' | 'whatsapp' | 'custom_url'
+            name: 'Punto Farma',
+            whatsapp: '',
+            customUrl: ''
+        };
+
         let currentFilters = {
             search: '',
             status: 'all',
@@ -1090,7 +1146,7 @@
         };
 
         // =====================================================================
-        // 0. INICIALIZACIÓN PWA (SERVICE WORKER + INSTALACIÓN ANDROID)
+        // 0. INICIALIZACIÓN PWA
         // =====================================================================
         let deferredInstallPrompt = null;
 
@@ -1226,7 +1282,6 @@
             ];
         }
 
-        // Inicialización al cargar la página
         document.addEventListener('DOMContentLoaded', () => {
             loadFromStorage();
             document.getElementById('link-gumroad').href = PRO_CONFIG.gumroadUrl;
@@ -1252,8 +1307,14 @@
             const rawProfiles = localStorage.getItem(STORAGE_KEY_PROFILES);
             const rawActiveProfile = localStorage.getItem(STORAGE_KEY_ACTIVE_PROFILE);
             const rawReminders = localStorage.getItem(STORAGE_KEY_REMINDERS);
+            const rawPharmacy = localStorage.getItem(STORAGE_KEY_PHARMACY);
 
-            // Estado PRO
+            if (rawPharmacy) {
+                try {
+                    pharmacyConfig = { ...pharmacyConfig, ...JSON.parse(rawPharmacy) };
+                } catch (e) {}
+            }
+
             if (rawPro) {
                 try {
                     const parsedPro = JSON.parse(rawPro);
@@ -1264,7 +1325,6 @@
                 }
             }
 
-            // Perfiles familiares
             if (rawProfiles) {
                 try {
                     profiles = JSON.parse(rawProfiles);
@@ -1281,7 +1341,6 @@
                 ? rawActiveProfile
                 : profiles[0].id;
 
-            // Recordatorios
             if (rawReminders) {
                 try {
                     reminders = JSON.parse(rawReminders) || [];
@@ -1290,7 +1349,6 @@
                 }
             }
 
-            // Medicamentos
             if (rawMeds === null) {
                 medications = getDefaultSampleData();
                 isDemoData = true;
@@ -1329,10 +1387,111 @@
             localStorage.setItem(STORAGE_KEY_PROFILES, JSON.stringify(profiles));
             localStorage.setItem(STORAGE_KEY_ACTIVE_PROFILE, activeProfileId);
             localStorage.setItem(STORAGE_KEY_REMINDERS, JSON.stringify(reminders));
+            localStorage.setItem(STORAGE_KEY_PHARMACY, JSON.stringify(pharmacyConfig));
         }
 
         // =====================================================================
-        // GESTIÓN DE LICENCIA PRO & PAGOS (GUMROAD / PAYPAL / PLAY BILLING)
+        // ENLACE INTELIGENTE PARA COMPRAR / REPONER EN FARMACIAS DEL MERCADO
+        // =====================================================================
+        function openPharmacySettingsModal() {
+            document.getElementById('pharm-mode').value = pharmacyConfig.mode || 'puntofarma';
+            document.getElementById('pharm-name').value = pharmacyConfig.name || '';
+            document.getElementById('pharm-whatsapp').value = pharmacyConfig.whatsapp || '';
+            document.getElementById('pharm-custom-url').value = pharmacyConfig.customUrl || '';
+            togglePharmacyModeFields();
+            document.getElementById('pharmacy-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closePharmacySettingsModal() {
+            document.getElementById('pharmacy-modal').classList.add('hidden');
+        }
+
+        function togglePharmacyModeFields() {
+            const mode = document.getElementById('pharm-mode').value;
+            const waFields = document.getElementById('pharm-whatsapp-fields');
+            const customField = document.getElementById('pharm-custom-url-field');
+
+            waFields.classList.toggle('hidden', mode !== 'whatsapp');
+            customField.classList.toggle('hidden', mode !== 'custom_url');
+        }
+
+        function savePharmacySettings(event) {
+            event.preventDefault();
+            const mode = document.getElementById('pharm-mode').value;
+            const defaultNames = {
+                puntofarma: 'Punto Farma',
+                farmacenter: 'Farmacenter',
+                farmaoliva: 'Farmaoliva',
+                whatsapp: document.getElementById('pharm-name').value.trim() || 'Farmacia WhatsApp',
+                custom_url: 'Farmacia Online'
+            };
+
+            pharmacyConfig = {
+                mode,
+                name: defaultNames[mode],
+                whatsapp: document.getElementById('pharm-whatsapp').value.replace(/\D/g, ''),
+                customUrl: document.getElementById('pharm-custom-url').value.trim()
+            };
+
+            saveToStorage();
+            closePharmacySettingsModal();
+            renderAll();
+            showToast(`Farmacia configurada: ${pharmacyConfig.name}`, 'success');
+        }
+
+        function getPharmacyReplenishLink(med) {
+            // Priorizamos el principio activo + dosis para resultados exactos en buscadores de farmacias
+            const searchQuery = encodeURIComponent(`${med.generic} ${med.dosage || ''}`.trim());
+
+            if (pharmacyConfig.mode === 'whatsapp' && pharmacyConfig.whatsapp) {
+                const msg = encodeURIComponent(
+                    `Hola ${pharmacyConfig.name}, quisiera consultar precio y disponibilidad para reponer:\n• *${med.name}* (${med.generic}${med.dosage ? ' ' + med.dosage : ''})\n• Presentación: ${med.presentation}\n_(Enviado desde Botiquín Hogar)_`
+                );
+                return {
+                    url: `https://wa.me/${pharmacyConfig.whatsapp}?text=${msg}`,
+                    label: `Pedir en ${pharmacyConfig.name}`,
+                    isWhatsApp: true
+                };
+            }
+
+            if (pharmacyConfig.mode === 'farmacenter') {
+                return {
+                    url: `https://www.farmacenter.com.py/buscar?q=${searchQuery}`,
+                    label: 'Buscar en Farmacenter',
+                    isWhatsApp: false
+                };
+            }
+
+            if (pharmacyConfig.mode === 'farmaoliva') {
+                return {
+                    url: `https://www.farmaoliva.com.py/catalogsearch/result/?q=${searchQuery}`,
+                    label: 'Buscar en Farmaoliva',
+                    isWhatsApp: false
+                };
+            }
+
+            if (pharmacyConfig.mode === 'custom_url' && pharmacyConfig.customUrl) {
+                const finalUrl = pharmacyConfig.customUrl.includes('{q}')
+                    ? pharmacyConfig.customUrl.replace('{q}', searchQuery)
+                    : pharmacyConfig.customUrl;
+                return {
+                    url: finalUrl,
+                    label: 'Comprar en Farmacia',
+                    isWhatsApp: false
+                };
+            }
+
+            // Por defecto: Punto Farma
+            return {
+                url: `https://www.puntofarma.com.py/buscar?q=${searchQuery}`,
+                label: 'Cotizar en Punto Farma',
+                isWhatsApp: false
+            };
+        }
+
+        // =====================================================================
+        // GESTIÓN DE LICENCIA PRO & PAGOS
         // =====================================================================
         function openProModal(reasonText = '') {
             const modal = document.getElementById('pro-modal');
@@ -1367,7 +1526,6 @@
         }
 
         async function triggerGooglePlayBilling() {
-            // Soporte nativo Digital Goods API cuando la app corre desde Google Play Store (TWA)
             if ('getDigitalGoodsService' in window) {
                 try {
                     const service = await window.getDigitalGoodsService('https://play.google.com/billing');
@@ -1433,7 +1591,6 @@
             const bar = document.getElementById('profiles-bar');
             const currentProfile = profiles.find(p => p.id === activeProfileId) || profiles[0];
 
-            // Si no es PRO, forzamos vista en el perfil principal
             if (!isPro && activeProfileId !== 'profile-default') {
                 activeProfileId = 'profile-default';
             }
@@ -1450,14 +1607,14 @@
                 `;
             }).join('');
 
-            // Actualizar badge de cuota gratuita y etiquetas PRO
             const quotaIndicator = document.getElementById('free-quota-indicator');
-            const quotaCount = document.getElementById('free-quota-count');
             const planBadgeText = document.getElementById('plan-status-text');
             const headerProLabel = document.getElementById('header-pro-label');
+            const headerPharmLabel = document.getElementById('header-pharmacy-label');
             const kpiSubtitle = document.getElementById('kpi-profile-subtitle');
 
             if (kpiSubtitle) kpiSubtitle.textContent = `Perfil: ${currentProfile.name}`;
+            if (headerPharmLabel) headerPharmLabel.textContent = pharmacyConfig.name || 'Farmacia';
 
             if (isPro) {
                 quotaIndicator.innerHTML = `<span class="inline-flex items-center gap-1 text-emerald-700 font-bold"><i data-lucide="infinity" class="w-3.5 h-3.5"></i> Ilimitado PRO</span>`;
@@ -1521,7 +1678,6 @@
 
         function deleteFamilyProfile(profId) {
             if (profId === 'profile-default') return;
-            // Reasignar medicinas al perfil principal antes de eliminar
             medications = medications.map(m => m.profileId === profId ? { ...m, profileId: 'profile-default' } : m);
             profiles = profiles.filter(p => p.id !== profId);
             if (activeProfileId === profId) activeProfileId = 'profile-default';
@@ -1802,6 +1958,7 @@
                 isExpired,
                 isExpiringSoon,
                 isLowStock,
+                needsReplenishment: isExpired || isExpiringSoon || isLowStock,
                 isValid: !isExpired && !isExpiringSoon
             };
         }
@@ -1886,11 +2043,11 @@
                             </div>
                             <div class="text-sm text-rose-900">
                                 <strong class="font-bold">¡Atención! Tienes ${expiredCount} medicamento(s) vencido(s):</strong>
-                                <span class="text-rose-700">${expiredList.join(', ')}. Evita su consumo y deséchalos de forma segura.</span>
+                                <span class="text-rose-700">${expiredList.join(', ')}. Evita su consumo y repón el envase.</span>
                             </div>
                         </div>
                         <button onclick="setStatusFilter('expired')" class="px-3 py-1 text-xs font-semibold bg-rose-600 text-white rounded-lg hover:bg-rose-700 transition-colors">
-                            Ver vencidos
+                            Ver y reponer
                         </button>
                     </div>
                 `;
@@ -1909,7 +2066,7 @@
                             </div>
                         </div>
                         <button onclick="setStatusFilter('expiring')" class="px-3 py-1 text-xs font-semibold bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors">
-                            Revisar
+                            Revisar y cotizar
                         </button>
                     </div>
                 `;
@@ -1924,7 +2081,7 @@
                             </div>
                             <div class="text-sm text-orange-900">
                                 <strong class="font-bold">Stock bajo detectado en ${lowStockCount} producto(s):</strong>
-                                <span class="text-orange-800">${lowStockList.join(', ')}. Considera reponerlos pronto.</span>
+                                <span class="text-orange-800">${lowStockList.join(', ')}.</span>
                             </div>
                         </div>
                         <button onclick="setStatusFilter('low')" class="px-3 py-1 text-xs font-semibold bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors">
@@ -2006,7 +2163,7 @@
                 if (stA.isExpired !== stB.isExpired) return stA.isExpired ? -1 : 1;
                 if (stA.isExpiringSoon !== stB.isExpiringSoon) return stA.isExpiringSoon ? -1 : 1;
                 if (stA.isLowStock !== stB.isLowStock) return stA.isLowStock ? -1 : 1;
-                return a.name.localeCompare(b.name);
+                return (a.expiryDate || '').localeCompare(b.expiryDate || '') || a.name.localeCompare(b.name);
             });
 
             grid.innerHTML = filtered.map(med => {
@@ -2035,6 +2192,21 @@
                         <i data-lucide="trending-down" class="w-3 h-3"></i> Stock bajo (Mín: ${med.minStock})
                     </span>`
                     : '';
+
+                // Botón directo de reposición en farmacia cuando está por vencer, vencido o con stock bajo
+                let replenishActionHtml = '';
+                if (status.needsReplenishment) {
+                    const pharmLink = getPharmacyReplenishLink(med);
+                    replenishActionHtml = `
+                        <div class="pt-1">
+                            <a href="${pharmLink.url}" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition-all active:scale-98">
+                                <i data-lucide="${pharmLink.isWhatsApp ? 'message-circle' : 'shopping-cart'}" class="w-4 h-4"></i>
+                                <span>${escapeHTML(pharmLink.label)}</span>
+                                <i data-lucide="external-link" class="w-3 h-3 opacity-80"></i>
+                            </a>
+                        </div>
+                    `;
+                }
 
                 return `
                 <article class="bg-white rounded-2xl border ${cardBorderClass} shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden fade-in">
@@ -2094,6 +2266,8 @@
                         <div class="pt-0.5">
                             ${expiryBadge}
                         </div>
+
+                        ${replenishActionHtml}
                     </div>
 
                     <div class="px-4 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
@@ -2235,7 +2409,6 @@
             setStatusFilter('all');
         }
 
-        // Modal Agregar / Editar Medicamento (con validación de límite gratuito)
         function openMedModal(medId = null) {
             if (!medId && !isPro && medications.length >= PRO_CONFIG.freeLimit) {
                 openProModal(`Alcanzaste el límite de ${PRO_CONFIG.freeLimit} medicinas del Plan Gratuito. Actualiza a PRO para registros ilimitados.`);
@@ -2249,7 +2422,6 @@
 
             form.reset();
 
-            // Llenar selector de perfiles
             const availableProfiles = isPro ? profiles : [profiles[0]];
             profileSelect.innerHTML = availableProfiles.map(p =>
                 `<option value="${p.id}">${escapeHTML(p.name)}</option>`
@@ -2448,12 +2620,13 @@
         function exportJSON() {
             const backupPayload = {
                 app: 'BotiquinHogar',
-                version: '2.0-PRO',
+                version: '2.1-PRO',
                 exportedAt: new Date().toISOString(),
                 medications,
                 movementHistory,
                 profiles,
-                reminders
+                reminders,
+                pharmacyConfig
             };
 
             const dataStr = JSON.stringify(backupPayload, null, 2);
@@ -2486,6 +2659,7 @@
                             movementHistory = Array.isArray(parsed.movementHistory) ? parsed.movementHistory : [];
                             if (Array.isArray(parsed.profiles) && parsed.profiles.length > 0) profiles = parsed.profiles;
                             if (Array.isArray(parsed.reminders)) reminders = parsed.reminders;
+                            if (parsed.pharmacyConfig) pharmacyConfig = parsed.pharmacyConfig;
                             isDemoData = false;
                             saveToStorage();
                             renderAll();
@@ -2636,6 +2810,138 @@
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#039;');
         }
+    /* ===== MEJORAS v2 ===== */
+const BH_PUB = {"kty":"EC","crv":"P-256","x":"lIP2BgMZ3jknxXmzBGQ1KJN8lHKhnvH1h9hRv1lVwSQ","y":"jel3MmAYm5K1oEVnmjA9Fplyj-NBCgS1B8D1556cMB0"};
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+async function verifyLicense(code) {
+    try {
+        const [p, payload, sig] = code.trim().split('.');
+        if (p !== 'BHPRO' || !payload || !sig || !crypto.subtle) return false;
+        const key = await crypto.subtle.importKey('jwk', BH_PUB, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+        return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, b64u(sig), new TextEncoder().encode(payload));
+    } catch (e) { return false; }
+}
+activateProLicense = async function (event) {
+    event.preventDefault();
+    const input = document.getElementById('pro-license-input');
+    const code = input.value.trim();
+    if (!code) return;
+    if (await verifyLicense(code)) { input.value = ''; unlockProSuccess(code); }
+    else showToast('Clave inválida. Verifica el correo de compra (copia la clave completa).', 'error');
+};
+
+/* Alertas de vencimiento configurables */
+const bhDays = () => Number(localStorage.getItem('bh_expiry_days')) || 30;
+getMedicationStatus = function (med) {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const d = Math.ceil((new Date(med.expiryDate + 'T00:00:00') - today) / 864e5);
+    const isExpired = d < 0, isExpiringSoon = !isExpired && d <= bhDays();
+    const isLowStock = Number(med.quantity) <= Number(med.minStock);
+    return { daysUntilExpiry: d, isExpired, isExpiringSoon, isLowStock,
+             needsReplenishment: isExpired || isExpiringSoon || isLowStock, isValid: !isExpired && !isExpiringSoon };
+};
+
+/* Recordatorios: hora local, recuperación de alarmas perdidas, notificación del sistema */
+const bhLocalDay = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+function bhCheckReminders() {
+    if (!isPro || !reminders.length) return;
+    const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+    reminders.forEach(rem => {
+        if (!rem.active || !rem.time) return;
+        const [h, m] = rem.time.split(':').map(Number), diff = nowMin - (h * 60 + m);
+        const id = rem.id + '_' + bhLocalDay(now) + '_' + rem.time;
+        if (diff >= 0 && diff <= 15 && !triggeredAlarmsToday[id]) { triggeredAlarmsToday[id] = true; triggerAlarmBanner(rem); }
+    });
+}
+startReminderWatcher = function () {
+    setInterval(bhCheckReminders, 15000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) bhCheckReminders(); });
+};
+const _trig = triggerAlarmBanner;
+triggerAlarmBanner = function (rem) {
+    _trig(rem);
+    if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker)
+        navigator.serviceWorker.ready.then(r => r.showNotification('💊 ' + rem.medName,
+            { body: `${rem.profileName} • ${rem.doseNote}`, tag: rem.id, requireInteraction: true, vibrate: [300, 150, 300] })).catch(() => {});
+};
+const _save = saveToStorage;
+saveToStorage = function () {
+    _save();
+    navigator.serviceWorker?.controller?.postMessage({ type: 'SYNC_REMINDERS', reminders });
+};
+
+/* Deshacer en +1 / -1 */
+function bhUndoToast(msg, fn) {
+    const c = document.getElementById('toast-container'), t = document.createElement('div');
+    t.className = 'pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border bg-slate-800 text-white border-slate-700 text-sm fade-in';
+    t.innerHTML = `<span class="flex-1">${escapeHTML(msg)}</span><button class="font-bold text-teal-300 underline">Deshacer</button>`;
+    t.querySelector('button').onclick = () => { fn(); t.remove(); };
+    c.appendChild(t); setTimeout(() => t.remove(), 6000);
+}
+const _adj = adjustQuantity;
+adjustQuantity = function (id, delta) {
+    const m = medications.find(x => x.id === id), before = m ? Number(m.quantity) : 0;
+    _adj(id, delta);
+    if (m && Number(m.quantity) !== before) bhUndoToast(`${m.name}: ${m.quantity} ${m.unit}`, () => _adj(id, -delta));
+};
+
+/* Autocompletado + categoría automática + aviso de duplicado */
+const BH_MEDS = { 'Paracetamol': 'Analgésico / Fiebre', 'Ibuprofeno': 'Antiinflamatorio', 'Diclofenaco': 'Antiinflamatorio', 'Naproxeno': 'Antiinflamatorio',
+  'Ácido acetilsalicílico': 'Analgésico / Fiebre', 'Dipirona (Metamizol)': 'Analgésico / Fiebre', 'Amoxicilina': 'Antibiótico', 'Azitromicina': 'Antibiótico',
+  'Ciprofloxacina': 'Antibiótico', 'Cefalexina': 'Antibiótico', 'Loratadina': 'Antialérgico', 'Cetirizina': 'Antialérgico', 'Desloratadina': 'Antialérgico',
+  'Omeprazol': 'Gastrointestinal / Acidez', 'Ranitidina': 'Gastrointestinal / Acidez', 'Loperamida': 'Gastrointestinal / Acidez', 'Hioscina (Butilbromuro)': 'Gastrointestinal / Acidez',
+  'Sales de rehidratación': 'Gastrointestinal / Acidez', 'Salbutamol': 'Respiratorio / Gripe', 'Ambroxol': 'Respiratorio / Gripe', 'Dextrometorfano': 'Respiratorio / Gripe',
+  'Clorfenamina': 'Respiratorio / Gripe', 'Povidona yodada': 'Primeros Auxilios / Piel', 'Clorhexidina': 'Primeros Auxilios / Piel', 'Gentamicina crema': 'Primeros Auxilios / Piel',
+  'Hidrocortisona crema': 'Primeros Auxilios / Piel', 'Alcohol 70%': 'Primeros Auxilios / Piel', 'Agua oxigenada': 'Primeros Auxilios / Piel' };
+(function () {
+    const g = document.getElementById('med-generic'); if (!g) return;
+    const dl = document.createElement('datalist'); dl.id = 'generic-suggestions';
+    dl.innerHTML = Object.keys(BH_MEDS).map(n => `<option value="${n}">`).join('');
+    document.body.appendChild(dl); g.setAttribute('list', 'generic-suggestions');
+    g.addEventListener('change', () => {
+        const cat = document.querySelector('#med-modal select[id*="categ"], #med-category');
+        if (cat && BH_MEDS[g.value] && !cat.dataset.touched) { cat.value = BH_MEDS[g.value]; }
+    });
+})();
+const _saveMed = saveMedication;
+saveMedication = function (e) {
+    const g = (document.getElementById('med-generic')?.value || '').trim().toLowerCase();
+    if (g && getActiveProfileMedications().some(m => m.generic.trim().toLowerCase() === g && !getMedicationStatus(m).isExpired))
+        showToast('Ojo: ya tienes un medicamento con el mismo principio activo. No dupliques dosis.', 'info');
+    return _saveMed(e);
+};
+
+/* Respaldo: recordatorio + almacenamiento persistente */
+const _exp = exportJSON;
+exportJSON = function () { localStorage.setItem('bh_last_backup', Date.now()); return _exp.apply(this, arguments); };
+document.addEventListener('DOMContentLoaded', () => {
+    navigator.storage?.persist?.();
+    setTimeout(() => {
+        if (!medications.length || isDemoData) return;
+        const last = Number(localStorage.getItem('bh_last_backup')) || 0;
+        if (Date.now() - last > 30 * 864e5) showToast('Hace más de 30 días sin respaldo. Opciones → Guardar Respaldo (JSON).', 'info');
+        if (getActiveProfileMedications().some(m => getMedicationStatus(m).isExpired))
+            setTimeout(() => showToast('Tienes vencidos: llévalos a una farmacia, no los tires al inodoro ni a la basura común.', 'info'), 3500);
+    }, 1500);
+    if (!document.getElementById('tpl-ok')) document.documentElement.style.fontSize = (localStorage.getItem('bh_big') === '1' ? '118%' : '');
+    // Botones extra en el menú Opciones
+    const anchor = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Limpiar Inventario'));
+    if (anchor) {
+        const mk = (txt, fn) => { const b = anchor.cloneNode(true); b.removeAttribute('onclick'); b.onclick = fn;
+            b.innerHTML = `<span class="text-sm font-medium">${txt}</span>`; anchor.parentNode.insertBefore(b, anchor); };
+        mk('⏰ Días de alerta de vencimiento', () => { const v = prompt('¿Con cuántos días de anticipación avisar? (ej. 30, 60, 90)', bhDays());
+            if (v && Number(v) > 0) { localStorage.setItem('bh_expiry_days', Number(v)); renderAll(); } });
+        mk('🔠 Texto grande (on/off)', () => { const on = localStorage.getItem('bh_big') !== '1'; localStorage.setItem('bh_big', on ? '1' : '0');
+            document.documentElement.style.fontSize = on ? '118%' : ''; });
+        mk('📲 Compartir botiquín por WhatsApp', () => { const l = getActiveProfileMedications().map(m => `• ${m.name} (${m.generic} ${m.dosage || ''}) – ${m.quantity} ${m.unit}, vence ${formatDisplayDate(m.expiryDate)}`).join('\n');
+            window.open('https://wa.me/?text=' + encodeURIComponent('Mi botiquín:\n' + l), '_blank'); });
+    }
+    // Revalidar licencia guardada
+    if (isPro && proLicenseKey) verifyLicense(proLicenseKey).then(ok => { if (!ok) { deactivateProDemo(); showToast('Licencia no válida. Actívala de nuevo.', 'error'); } });
+    // Pedir permiso de notificaciones al abrir recordatorios
+    const _open = openRemindersModal; openRemindersModal = function () { _open(); requestBrowserNotificationPermission?.(); };
+});
+
     </script>
 </body>
 </html>
