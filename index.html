@@ -1193,92 +1193,32 @@
         }
 
         function getDefaultSampleData() {
+            const M = (id, name, generic, lab, dosage, category, presentation, quantity, unit, minStock, days, location, usage, notes) =>
+                ({ id, profileId: 'profile-default', name, generic, lab, dosage, category, presentation, quantity, unit, minStock,
+                   expiryDate: getRelativeDateString(days), location, usage, notes });
             return [
-                {
-                    id: 'med-1',
-                    profileId: 'profile-default',
-                    name: 'Panadol / Tylenol',
-                    generic: 'Paracetamol',
-                    lab: 'GSK',
-                    dosage: '500 mg',
-                    category: 'Analgésico / Fiebre',
-                    presentation: 'Tabletas',
-                    quantity: 16,
-                    unit: 'tabletas',
-                    minStock: 6,
-                    expiryDate: getRelativeDateString(240),
-                    location: 'Botiquín baño • Lote P842',
-                    usage: 'Dolor de cabeza y fiebre',
-                    notes: '1 tableta cada 8 horas si hay dolor o fiebre mayor a 38°C.'
-                },
-                {
-                    id: 'med-2',
-                    profileId: 'profile-default',
-                    name: 'Actron 400',
-                    generic: 'Ibuprofeno',
-                    lab: 'Bayer',
-                    dosage: '400 mg',
-                    category: 'Antiinflamatorio',
-                    presentation: 'Tabletas',
-                    quantity: 4,
-                    unit: 'cápsulas',
-                    minStock: 6,
-                    expiryDate: getRelativeDateString(180),
-                    location: 'Botiquín baño • Lote B109',
-                    usage: 'Dolor muscular / inflamación',
-                    notes: 'Tomar siempre junto con alimentos para proteger el estómago.'
-                },
-                {
-                    id: 'med-3',
-                    profileId: 'profile-default',
-                    name: 'Loratadina Genfar',
-                    generic: 'Loratadina',
-                    lab: 'Genfar',
-                    dosage: '10 mg',
-                    category: 'Antialérgico',
-                    presentation: 'Tabletas',
-                    quantity: 10,
-                    unit: 'tabletas',
-                    minStock: 4,
-                    expiryDate: getRelativeDateString(14),
-                    location: 'Dormitorio principal',
-                    usage: 'Rinitis / Picaduras',
-                    notes: '1 tableta al día en caso de alergia estacional o picaduras.'
-                },
-                {
-                    id: 'med-4',
-                    profileId: 'profile-default',
-                    name: 'Amoxil Suspensión',
-                    generic: 'Amoxicilina',
-                    lab: 'GSK',
-                    dosage: '250 mg / 5 ml',
-                    category: 'Antibiótico',
-                    presentation: 'Jarabe',
-                    quantity: 60,
-                    unit: 'ml',
-                    minStock: 30,
-                    expiryDate: getRelativeDateString(-12),
-                    location: 'Refrigerador • Lote M311',
-                    usage: 'Infección bacteriana (Bajo receta)',
-                    notes: 'Frasco abierto anteriormente. Descartar en punto seguro de farmacia.'
-                },
-                {
-                    id: 'med-5',
-                    profileId: 'profile-default',
-                    name: 'Sal de Frutas Lua',
-                    generic: 'Bicarbonato de Sodio / Ácido Cítrico',
-                    lab: 'Tecnoquímicas',
-                    dosage: '5 g / sobre',
-                    category: 'Gastrointestinal',
-                    presentation: 'Sobres',
-                    quantity: 8,
-                    unit: 'sobres',
-                    minStock: 3,
-                    expiryDate: getRelativeDateString(420),
-                    location: 'Cocina / Alacena',
-                    usage: 'Acidez / Indigestión',
-                    notes: 'Disolver 1 sobre en medio vaso de agua después de comidas.'
-                }
+                // VIGENTES (todo en orden)
+                M('med-1', 'Panadol / Tylenol', 'Paracetamol', 'GSK', '500 mg', 'Analgésico / Fiebre', 'Tabletas', 16, 'tabletas', 6, 240, 'Botiquín baño', 'Dolor de cabeza y fiebre', '1 tableta cada 8 horas si hay dolor o fiebre mayor a 38°C.'),
+                M('med-2', 'Omeprazol Genfar', 'Omeprazol', 'Genfar', '20 mg', 'Gastrointestinal', 'Tabletas', 28, 'cápsulas', 7, 365, 'Cocina / Alacena', 'Acidez y reflujo', '1 cápsula en ayunas, 30 minutos antes del desayuno.'),
+                M('med-3', 'Hidrocortisona Crema', 'Hidrocortisona', 'Genérico', '1%', 'Primeros Auxilios', 'Crema', 1, 'tubos', 1, 500, 'Botiquín baño', 'Picaduras, irritación y alergias de piel', 'Capa fina 2 veces al día, máximo 7 días.'),
+                M('med-4', 'Suero Oral', 'Sales de rehidratación', 'Pedialyte', '1 sobre / 1 L', 'Gastrointestinal', 'Sobres', 6, 'sobres', 4, 60, 'Mochila de emergencia', 'Diarrea y deshidratación', 'Disolver 1 sobre en 1 litro de agua hervida.'),
+                M('med-5', 'Alcohol 70%', 'Alcohol etílico', 'Genérico', '70%', 'Primeros Auxilios', 'Otro', 500, 'ml', 100, 600, 'Botiquín baño', 'Desinfección de superficies e instrumentos', 'No aplicar en heridas abiertas.'),
+                M('med-6', 'Vitamina C', 'Ácido ascórbico', 'Bayer', '1000 mg', 'Otro', 'Tabletas', 30, 'tabletas', 10, 120, 'Dormitorio principal', 'Suplemento vitamínico', '1 tableta efervescente al día.'),
+                // STOCK BAJO
+                M('med-7', 'Actron 400', 'Ibuprofeno', 'Bayer', '400 mg', 'Antiinflamatorio', 'Tabletas', 4, 'cápsulas', 6, 180, 'Botiquín baño', 'Dolor muscular e inflamación', 'Tomar siempre con alimentos.'),
+                M('med-8', 'Voltaren Emulgel', 'Diclofenaco', 'Novartis', '1%', 'Antiinflamatorio', 'Crema', 1, 'tubos', 1, 300, 'Botiquín baño', 'Dolor articular y contracturas', 'Masajear 3 veces al día.'),
+                // AGOTADO (0 unidades)
+                M('med-9', 'Dolo-Neurobión', 'Ketorolaco', 'Genérico', '30 mg / 1 mL', 'Analgésico / Fiebre', 'Inyectable', 0, 'ampollas', 2, 200, 'Mochila de emergencia', 'Dolor intenso (solo con indicación médica)', 'Uso inyectable bajo supervisión profesional.'),
+                // POR VENCER
+                M('med-10', 'Loratadina Genfar', 'Loratadina', 'Genfar', '10 mg', 'Antialérgico', 'Tabletas', 10, 'tabletas', 4, 14, 'Cocina / Alacena', 'Rinitis y alergias', '1 tableta cada 24 horas.'),
+                M('med-11', 'Cetirizina Jarabe', 'Cetirizina', 'Teva', '5 mg / 5 mL', 'Antialérgico', 'Jarabe', 90, 'ml', 30, 0, 'Refrigerador', 'Alergias en niños', 'Vence HOY: úsalo con cuidado y repón. Consulta la dosis pediátrica con tu médico.'),
+                // POR VENCER + STOCK BAJO (doble alerta)
+                M('med-12', 'Ventolín Inhalador', 'Salbutamol', 'GSK', '100 mcg / dosis', 'Respiratorio / Gripe', 'Otro', 1, 'inhalador', 1, 7, 'Mochila de emergencia', 'Crisis de asma o falta de aire', '2 inhalaciones en caso de crisis.'),
+                M('med-13', 'Lágrimas Artificiales', 'Hipromelosa', 'Alcon', '0,3%', 'Otro', 'Gotas', 1, 'frascos', 1, 25, 'Dormitorio principal', 'Ojo seco', '1 gota en cada ojo hasta 4 veces al día.'),
+                // VENCIDOS (descartar)
+                M('med-14', 'Amoxil Suspensión', 'Amoxicilina', 'GSK', '250 mg / 5 mL', 'Antibiótico', 'Jarabe', 60, 'ml', 30, -12, 'Refrigerador', 'Infecciones bacterianas (solo con receta)', 'Vencido: descartar en una farmacia.'),
+                M('med-15', 'Azitromicina', 'Azitromicina', 'Genérico', '500 mg', 'Antibiótico', 'Tabletas', 3, 'tabletas', 2, -90, 'Cocina / Alacena', 'Infecciones respiratorias (solo con receta)', 'Vencido hace meses: no usar.'),
+                M('med-16', 'Sal de Frutas Lua', 'Bicarbonato + ácido cítrico', 'Lua', '5 g', 'Gastrointestinal', 'Sobres', 8, 'sobres', 3, -3, 'Cocina / Alacena', 'Acidez estomacal', 'Vencido hace 3 días: reponer.')
             ];
         }
 
@@ -1622,7 +1562,7 @@
                 headerProLabel.textContent = 'PRO Activo';
                 document.querySelectorAll('.pro-lock-tag').forEach(el => el.classList.add('hidden'));
             } else {
-                quotaIndicator.innerHTML = `Plan Gratis: <strong class="text-slate-800">${medications.length}/${PRO_CONFIG.freeLimit}</strong> medicinas`;
+                quotaIndicator.innerHTML = `Plan Gratis: <strong class="text-slate-800">${isDemoData ? 'ejemplos' : medications.length + '/' + PRO_CONFIG.freeLimit}</strong> ${isDemoData ? '(límpialos para empezar)' : 'medicinas'}`;
                 planBadgeText.textContent = 'Plan Gratis';
                 headerProLabel.textContent = 'Hazte PRO';
                 document.querySelectorAll('.pro-lock-tag').forEach(el => el.classList.remove('hidden'));
@@ -2410,7 +2350,7 @@
         }
 
         function openMedModal(medId = null) {
-            if (!medId && !isPro && medications.length >= PRO_CONFIG.freeLimit) {
+            if (!medId && !isPro && !isDemoData && medications.length >= PRO_CONFIG.freeLimit) {
                 openProModal(`Alcanzaste el límite de ${PRO_CONFIG.freeLimit} medicinas del Plan Gratuito. Actualiza a PRO para registros ilimitados.`);
                 return;
             }
@@ -2894,10 +2834,10 @@ adjustQuantity = function (id, delta) {
 const BH_MEDS = { 'Paracetamol': 'Analgésico / Fiebre', 'Ibuprofeno': 'Antiinflamatorio', 'Diclofenaco': 'Antiinflamatorio', 'Naproxeno': 'Antiinflamatorio',
   'Ácido acetilsalicílico': 'Analgésico / Fiebre', 'Dipirona (Metamizol)': 'Analgésico / Fiebre', 'Amoxicilina': 'Antibiótico', 'Azitromicina': 'Antibiótico',
   'Ciprofloxacina': 'Antibiótico', 'Cefalexina': 'Antibiótico', 'Loratadina': 'Antialérgico', 'Cetirizina': 'Antialérgico', 'Desloratadina': 'Antialérgico',
-  'Omeprazol': 'Gastrointestinal / Acidez', 'Ranitidina': 'Gastrointestinal / Acidez', 'Loperamida': 'Gastrointestinal / Acidez', 'Hioscina (Butilbromuro)': 'Gastrointestinal / Acidez',
-  'Sales de rehidratación': 'Gastrointestinal / Acidez', 'Salbutamol': 'Respiratorio / Gripe', 'Ambroxol': 'Respiratorio / Gripe', 'Dextrometorfano': 'Respiratorio / Gripe',
-  'Clorfenamina': 'Respiratorio / Gripe', 'Povidona yodada': 'Primeros Auxilios / Piel', 'Clorhexidina': 'Primeros Auxilios / Piel', 'Gentamicina crema': 'Primeros Auxilios / Piel',
-  'Hidrocortisona crema': 'Primeros Auxilios / Piel', 'Alcohol 70%': 'Primeros Auxilios / Piel', 'Agua oxigenada': 'Primeros Auxilios / Piel' };
+  'Omeprazol': 'Gastrointestinal', 'Ranitidina': 'Gastrointestinal', 'Loperamida': 'Gastrointestinal', 'Hioscina (Butilbromuro)': 'Gastrointestinal',
+  'Sales de rehidratación': 'Gastrointestinal', 'Salbutamol': 'Respiratorio / Gripe', 'Ambroxol': 'Respiratorio / Gripe', 'Dextrometorfano': 'Respiratorio / Gripe',
+  'Clorfenamina': 'Respiratorio / Gripe', 'Povidona yodada': 'Primeros Auxilios', 'Clorhexidina': 'Primeros Auxilios', 'Gentamicina crema': 'Primeros Auxilios',
+  'Hidrocortisona crema': 'Primeros Auxilios', 'Alcohol 70%': 'Primeros Auxilios', 'Agua oxigenada': 'Primeros Auxilios' };
 (function () {
     const g = document.getElementById('med-generic'); if (!g) return;
     const dl = document.createElement('datalist'); dl.id = 'generic-suggestions';
@@ -2971,6 +2911,43 @@ document.addEventListener('DOMContentLoaded', () => {
     box.querySelector('button').onclick = () => { navigator.clipboard?.writeText(bhDevice()); showToast('Código copiado', 'success'); };
     f.parentNode.insertBefore(box, f);
 });
+    
+/* ===== Alarmas nativas (APK Capacitor): suenan con la app cerrada ===== */
+const bhNative = () => (window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.LocalNotifications : null);
+let bhSchedTimer;
+function bhScheduleNative() { clearTimeout(bhSchedTimer); bhSchedTimer = setTimeout(bhDoSchedule, 600); }
+async function bhDoSchedule() {
+    const LN = bhNative(); if (!LN) return;
+    try {
+        if (!isPro && !reminders.length) return;
+        const perm = await LN.requestPermissions(); if (perm.display !== 'granted') return;
+        await LN.createChannel?.({ id: 'botiquin', name: 'Recordatorios de medicamentos', importance: 5, vibration: true, visibility: 1 });
+        if (!localStorage.getItem('bh_exact_asked')) {
+            localStorage.setItem('bh_exact_asked', '1');
+            const ex = await LN.checkExactNotificationSetting?.();
+            if (ex && ex.exact_alarm !== 'granted') await LN.changeExactNotificationSetting?.();
+        }
+        const pend = await LN.getPending();
+        if (pend.notifications.length) await LN.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) });
+        if (!isPro) return;
+        const list = []; let n = 1;
+        reminders.filter(r => r.active && r.time).forEach(r => {
+            const [h, m] = r.time.split(':').map(Number);
+            const step = r.freq === 'Cada 8 horas' ? 8 : r.freq === 'Cada 12 horas' ? 12 : 24;
+            for (let k = 0; k < 24 / step; k++) {
+                const base = { id: n++, title: '💊 ' + r.medName, body: `${r.profileName} • ${r.doseNote}`, channelId: 'botiquin', extra: { remId: r.id } };
+                if (r.freq === 'Solo hoy') {
+                    const at = new Date(); at.setHours(h, m, 0, 0);
+                    if (at > new Date()) list.push({ ...base, schedule: { at, allowWhileIdle: true } });
+                } else list.push({ ...base, schedule: { on: { hour: (h + k * step) % 24, minute: m }, allowWhileIdle: true } });
+            }
+        });
+        if (list.length) await LN.schedule({ notifications: list });
+    } catch (e) { console.warn('Alarmas nativas:', e); }
+}
+const _save2 = saveToStorage;
+saveToStorage = function () { _save2(); bhScheduleNative(); };
+document.addEventListener('DOMContentLoaded', () => setTimeout(bhScheduleNative, 2000));
     </script>
 </body>
 </html>
