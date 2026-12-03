@@ -2818,7 +2818,10 @@ async function verifyLicense(code) {
         const [p, payload, sig] = code.trim().split('.');
         if (p !== 'BHPRO' || !payload || !sig || !crypto.subtle) return false;
         const key = await crypto.subtle.importKey('jwk', BH_PUB, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
-        return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, b64u(sig), new TextEncoder().encode(payload));
+        const okSig = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, b64u(sig), new TextEncoder().encode(payload));
+        if (!okSig) return false;
+        const d = JSON.parse(new TextDecoder().decode(b64u(payload))).d;
+        return d === bhDevice() ? true : 'device';
     } catch (e) { return false; }
 }
 activateProLicense = async function (event) {
@@ -2826,8 +2829,10 @@ activateProLicense = async function (event) {
     const input = document.getElementById('pro-license-input');
     const code = input.value.trim();
     if (!code) return;
-    if (await verifyLicense(code)) { input.value = ''; unlockProSuccess(code); }
-    else showToast('Clave inválida. Verifica el correo de compra (copia la clave completa).', 'error');
+    const r = await verifyLicense(code);
+    if (r === true) { input.value = ''; unlockProSuccess(code); }
+    else if (r === 'device') showToast('Esta clave fue emitida para OTRO dispositivo. Pide una clave con tu código de dispositivo.', 'error');
+    else showToast('Clave inválida. Verifica que copiaste la clave completa.', 'error');
 };
 
 /* Alertas de vencimiento configurables */
@@ -2918,7 +2923,8 @@ document.addEventListener('DOMContentLoaded', () => {
     navigator.storage?.persist?.();
     setTimeout(() => {
         if (!medications.length || isDemoData) return;
-        const last = Number(localStorage.getItem('bh_last_backup')) || 0;
+        let last = Number(localStorage.getItem('bh_last_backup')) || 0;
+        if (!last) { last = Date.now(); localStorage.setItem('bh_last_backup', last); }
         if (Date.now() - last > 30 * 864e5) showToast('Hace más de 30 días sin respaldo. Opciones → Guardar Respaldo (JSON).', 'info');
         if (getActiveProfileMedications().some(m => getMedicationStatus(m).isExpired))
             setTimeout(() => showToast('Tienes vencidos: llévalos a una farmacia, no los tires al inodoro ni a la basura común.', 'info'), 3500);
@@ -2937,11 +2943,34 @@ document.addEventListener('DOMContentLoaded', () => {
             window.open('https://wa.me/?text=' + encodeURIComponent('Mi botiquín:\n' + l), '_blank'); });
     }
     // Revalidar licencia guardada
-    if (isPro && proLicenseKey) verifyLicense(proLicenseKey).then(ok => { if (!ok) { deactivateProDemo(); showToast('Licencia no válida. Actívala de nuevo.', 'error'); } });
+    if (isPro && proLicenseKey) verifyLicense(proLicenseKey).then(ok => { if (ok !== true) { deactivateProDemo(); showToast('Licencia no válida. Actívala de nuevo.', 'error'); } });
     // Pedir permiso de notificaciones al abrir recordatorios
     const _open = openRemindersModal; openRemindersModal = function () { _open(); requestBrowserNotificationPermission?.(); };
 });
 
+    
+/* ===== Código de dispositivo ===== */
+function bhDevice() {
+    let id = localStorage.getItem('bh_device_id');
+    if (!id) {
+        const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        const r = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => A[b % 32]).join('');
+        id = r.slice(0, 4) + '-' + r.slice(4); localStorage.setItem('bh_device_id', id);
+    }
+    return id;
+}
+document.addEventListener('DOMContentLoaded', () => {
+    const f = document.getElementById('pro-license-input')?.closest('form'); if (!f) return;
+    const box = document.createElement('div');
+    box.className = 'bg-white border border-slate-200 rounded-xl p-3 mb-3 text-xs text-slate-600';
+    box.innerHTML = `<div class="font-bold text-slate-800 mb-1">Paso 1: envía este código al vendedor</div>
+      <div class="flex items-center gap-2"><code class="px-2 py-1 bg-slate-100 rounded font-mono text-base text-teal-700 select-all">${bhDevice()}</code>
+      <button type="button" class="px-3 py-1 font-bold text-teal-700 border border-teal-300 rounded-lg">Copiar</button></div>
+      <div class="mt-1">Tu clave PRO funcionará solo en este dispositivo.</div>
+      <div class="font-bold text-slate-800 mt-2">Paso 2: pega aquí la clave que te devuelva</div>`;
+    box.querySelector('button').onclick = () => { navigator.clipboard?.writeText(bhDevice()); showToast('Código copiado', 'success'); };
+    f.parentNode.insertBefore(box, f);
+});
     </script>
 </body>
 </html>
