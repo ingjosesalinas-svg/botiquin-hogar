@@ -26,7 +26,38 @@ jobs:
           npx cap add android
           npx cap sync android
       - name: Aplicar iconos
-        run: cp -r android-res/* android/app/src/main/res/
+        run: |
+          pip install pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw
+          import os
+          N = 1024
+          T = (15, 118, 110, 255)
+          def cross(d, s):
+              L = N * s
+              t = L * 0.30
+              c = N / 2
+              d.rounded_rectangle([c - t / 2, c - L / 2, c + t / 2, c + L / 2], radius=t / 3, fill='white')
+              d.rounded_rectangle([c - L / 2, c - t / 2, c + L / 2, c + t / 2], radius=t / 3, fill='white')
+          sq = Image.new('RGBA', (N, N), T)
+          cross(ImageDraw.Draw(sq), 0.50)
+          rd = sq.copy()
+          m = Image.new('L', (N, N), 0)
+          ImageDraw.Draw(m).ellipse([0, 0, N - 1, N - 1], fill=255)
+          rd.putalpha(m)
+          fg = Image.new('RGBA', (N, N), (0, 0, 0, 0))
+          cross(ImageDraw.Draw(fg), 0.40)
+          R = 'android/app/src/main/res'
+          sizes = {'mdpi': (48, 108), 'hdpi': (72, 162), 'xhdpi': (96, 216), 'xxhdpi': (144, 324), 'xxxhdpi': (192, 432)}
+          for k, (a, f) in sizes.items():
+              d = R + '/mipmap-' + k
+              os.makedirs(d, exist_ok=True)
+              sq.resize((a, a), Image.LANCZOS).save(d + '/ic_launcher.png')
+              rd.resize((a, a), Image.LANCZOS).save(d + '/ic_launcher_round.png')
+              fg.resize((f, f), Image.LANCZOS).save(d + '/ic_launcher_foreground.png')
+          os.makedirs(R + '/values', exist_ok=True)
+          open(R + '/values/ic_launcher_background.xml', 'w').write('<?xml version="1.0" encoding="utf-8"?><resources><color name="ic_launcher_background">#0F766E</color></resources>')
+          PY
       - name: Permisos de alarmas
         run: |
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n</manifest>#' android/app/src/main/AndroidManifest.xml
