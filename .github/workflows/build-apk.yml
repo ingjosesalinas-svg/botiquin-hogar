@@ -61,7 +61,18 @@ jobs:
       - name: Permisos de alarmas
         run: |
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n</manifest>#' android/app/src/main/AndroidManifest.xml
-      - name: Compilar APK
+      - name: Firma fija
+        env:
+          KS: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            mkdir -p ~/.android
+            echo "$KS" | base64 -d > ~/.android/debug.keystore
+            echo "Firma fija aplicada"
+          else
+            echo "Sin llave guardada: se usara una firma temporal"
+          fi
+          - name: Compilar APK
         run: |
           cd android
           chmod +x gradlew
