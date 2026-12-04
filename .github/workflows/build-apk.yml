@@ -72,7 +72,7 @@ jobs:
           else
             echo "Sin llave guardada: se usara una firma temporal"
           fi
-          - name: Compilar APK
+      - name: Compilar APK
         run: |
           cd android
           chmod +x gradlew
