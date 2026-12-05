@@ -3089,20 +3089,47 @@ function bhShareHist(copy) { const t = 'Historial de tomas:\n' + (window._bhH ||
 const bhPhone = c => { const m = String(c).split(':').pop().replace(/[^\d+]/g, ''); return m; };
 function bhEmergency(pid) {
     pid = pid || activeProfileId; const e = bhJ('bh_emerg', {})[pid] || {};
-    const meds = [...new Set(reminders.filter(r => r.active && ((medications.find(m => m.id === r.medId) || {}).profileId || 'profile-default') === pid).map(r => r.medName + (r.doseNote ? ' – ' + r.doseNote : '')))];
-    const cts = (e.contacts || '').split('\n').filter(x => x.trim()).map(c => `<a href="tel:${bhPhone(c)}" class="block w-full text-center px-4 py-3 rounded-xl bg-emerald-600 text-white font-bold text-base mb-2">📞 ${bhEsc(c)}</a>`).join('');
+    const auto = reminders.filter(r => r.active && ((medications.find(m => m.id === r.medId) || {}).profileId || 'profile-default') === pid)
+        .map(r => ({ name: r.medName, dose: r.doseNote, when: `⏰ ${r.time} · ${r.freq}`, auto: true }));
+    const man = (e.meds || []).map((m, i) => ({ name: m.name, dose: m.dose, when: m.note, i }));
+    const all = [...auto, ...man];
+    const card = m => `<div class="flex items-center gap-3 p-3 rounded-2xl border ${m.auto ? 'border-teal-200 bg-teal-50' : 'border-amber-200 bg-amber-50'} mb-2">
+        <div class="w-11 h-11 shrink-0 rounded-full bg-white flex items-center justify-center text-2xl shadow-sm">💊</div>
+        <div class="flex-1 min-w-0"><div class="font-extrabold text-slate-900 text-base leading-tight">${bhEsc(m.name)}</div>
+        ${m.dose ? `<div class="text-sm font-semibold text-slate-700">${bhEsc(m.dose)}</div>` : ''}${m.when ? `<div class="text-xs text-slate-500">${bhEsc(m.when)}</div>` : ''}</div>
+        ${m.auto ? '<span class="text-[10px] font-bold text-teal-700 uppercase">Alarma</span>' : `<button type="button" class="text-slate-400 text-lg px-1" onclick="bhEmedDel('${pid}',${m.i})">🗑</button>`}</div>`;
     const row = (t, v) => `<div class="mb-2"><div class="text-[11px] font-bold uppercase text-slate-500">${t}</div><div class="text-base text-slate-900 font-semibold">${v ? bhEsc(v) : '<span class="text-slate-400">— sin datos —</span>'}</div></div>`;
+    const cts = (e.contacts || '').split('\n').filter(x => x.trim()).map(c => `<a href="tel:${bhPhone(c)}" class="block w-full text-center px-4 py-3 rounded-xl bg-emerald-600 text-white font-bold text-base mb-2">📞 ${bhEsc(c)}</a>`).join('');
     bhSheet(`<div class="bg-rose-600 text-white rounded-2xl px-4 py-3 mb-3"><div class="text-xl font-extrabold">🚨 EMERGENCIA</div><div class="text-sm">${bhEsc(bhPName(pid))}</div></div>
         ${profiles.length > 1 ? `<select class="${bhIn} mb-3" onchange="bhEmergency(this.value)">${profiles.map(p => `<option value="${p.id}" ${p.id === pid ? 'selected' : ''}>${bhEsc(p.name)}</option>`).join('')}</select>` : ''}
-        ${row('Grupo sanguíneo', e.blood)}${row('⚠ Alergias', e.allergies)}${row('Condiciones médicas', e.conditions)}${row('Medicación actual (alarmas activas)', meds.join(' | '))}${row('Notas', e.notes)}
-        <div class="mt-3">${cts || '<p class="text-sm text-slate-400 mb-2">Sin contactos de emergencia.</p>'}</div>${bhBtn('✏️ Editar datos de emergencia', `bhEmergEdit('${pid}')`, 'bg-slate-200 text-slate-800')}`);
+        ${row('Grupo sanguíneo', e.blood)}${row('⚠ Alergias', e.allergies)}${row('Condiciones médicas', e.conditions)}
+        <div class="flex items-center justify-between mt-4 mb-2"><div class="text-sm font-extrabold text-slate-900">💊 Medicamentos que toma ahora <span class="ml-1 px-2 py-0.5 rounded-full bg-slate-200 text-xs">${all.length}</span></div>
+            <button type="button" aria-label="Agregar medicamento" onclick="bhEmedAdd('${pid}')" class="w-9 h-9 rounded-full bg-teal-700 text-white text-2xl font-bold leading-none">+</button></div>
+        ${all.length ? all.map(card).join('') : '<p class="text-sm text-slate-500 bg-slate-50 rounded-xl p-3 mb-2">No hay medicamentos registrados. Pulsa <b>+</b> para agregar.</p>'}
+        ${row('Notas', e.notes)}<div class="mt-3">${cts || '<p class="text-sm text-slate-400 mb-2">Sin contactos de emergencia.</p>'}</div>${bhBtn('✏️ Editar datos de emergencia', `bhEmergEdit('${pid}')`, 'bg-slate-200 text-slate-800')}`);
 }
+function bhEmedAdd(pid) {
+    const opts = medications.filter(m => (m.profileId || 'profile-default') === pid).map(m => `<option value="${bhEsc(m.name)}">`).join('');
+    bhSheet(bhH('💊 Agregar medicamento que toma') + `<datalist id="bh-em-dl">${opts}</datalist>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Medicamento</label><input id="bh-em-name" list="bh-em-dl" oninput="bhEmedFill(this.value,'${pid}')" placeholder="Escribe o elige de tu botiquín" class="${bhIn} mb-2">
+        <label class="block text-xs font-bold text-slate-700 mb-1">Dosis</label><input id="bh-em-dose" placeholder="Ej. 500 mg" class="${bhIn} mb-2">
+        <label class="block text-xs font-bold text-slate-700 mb-1">¿Cuándo o para qué lo toma?</label><input id="bh-em-note" placeholder="Ej. 1 cada 8 horas, para la presión" class="${bhIn}">
+        <p class="text-[11px] text-slate-500 mt-1">Si eliges uno de tu botiquín, la dosis y el uso se completan solos. Revísalos antes de guardar.</p>
+        <div class="grid grid-cols-2 gap-2 mt-4">${bhBtn('Cancelar', `bhEmergency('${pid}')`, 'bg-slate-200 text-slate-800')}${bhBtn('Guardar', `bhEmedSave('${pid}')`)}</div>`);
+}
+function bhEmedFill(v, pid) { const m = medications.find(x => (x.profileId || 'profile-default') === pid && x.name === v); if (!m) return;
+    const d = document.getElementById('bh-em-dose'), n = document.getElementById('bh-em-note'); if (d && !d.value) d.value = m.dosage || ''; if (n && !n.value) n.value = m.usage || ''; }
+function bhEmedSave(pid) { const g = i => document.getElementById(i).value.trim(), name = g('bh-em-name');
+    if (!name) { showToast('Escribe el nombre del medicamento.', 'error'); return; }
+    const all = bhJ('bh_emerg', {}); all[pid] = all[pid] || {}; all[pid].meds = [...(all[pid].meds || []), { name, dose: g('bh-em-dose'), note: g('bh-em-note') }];
+    bhS('bh_emerg', all); showToast('Medicamento agregado', 'success'); bhEmergency(pid); }
+function bhEmedDel(pid, i) { const all = bhJ('bh_emerg', {}); if (!all[pid]?.meds) return; all[pid].meds.splice(i, 1); bhS('bh_emerg', all); bhEmergency(pid); }
 function bhEmergEdit(pid) { const e = bhJ('bh_emerg', {})[pid] || {};
     const f = (id, l, v, ta) => `<label class="block text-xs font-bold text-slate-700 mt-2 mb-1">${l}</label>${ta ? `<textarea id="${id}" rows="3" class="${bhIn}">${bhEsc(v)}</textarea>` : `<input id="${id}" value="${bhEsc(v)}" class="${bhIn}">`}`;
     bhSheet(bhH('✏️ Datos de emergencia – ' + bhEsc(bhPName(pid))) + f('bh-e-blood', 'Grupo sanguíneo', e.blood) + f('bh-e-all', 'Alergias', e.allergies, 1) + f('bh-e-cond', 'Condiciones médicas', e.conditions, 1)
         + f('bh-e-ct', 'Contactos (uno por línea: Nombre: teléfono)', e.contacts, 1) + f('bh-e-notes', 'Notas', e.notes, 1) + `<div class="mt-4">${bhBtn('Guardar', `bhEmergSave('${pid}')`)}</div>`); }
 function bhEmergSave(pid) { const g = i => document.getElementById(i).value.trim(), all = bhJ('bh_emerg', {});
-    all[pid] = { blood: g('bh-e-blood'), allergies: g('bh-e-all'), conditions: g('bh-e-cond'), contacts: g('bh-e-ct'), notes: g('bh-e-notes') };
+    all[pid] = { ...(all[pid] || {}), blood: g('bh-e-blood'), allergies: g('bh-e-all'), conditions: g('bh-e-cond'), contacts: g('bh-e-ct'), notes: g('bh-e-notes') };
     bhS('bh_emerg', all); showToast('Datos de emergencia guardados', 'success'); bhPinEmergency(); bhEmergency(pid); }
 function bhTogglePin() { if (!bhNative()) { showToast('La tarjeta fija en notificaciones solo funciona en la APK.', 'info'); return; }
     localStorage.setItem('bh_emerg_pin', localStorage.getItem('bh_emerg_pin') === '1' ? '0' : '1'); bhPinEmergency(); bhTools(); }
@@ -3194,8 +3221,6 @@ document.addEventListener('DOMContentLoaded', () => {
         d.innerHTML = `<div class="text-xs font-bold text-slate-700 mb-2">📅 ¿Ya abriste este frasco? (opcional)</div><div class="grid grid-cols-2 gap-2"><input type="date" id="bh-open-date" class="${bhIn}"><input type="number" id="bh-open-days" min="1" placeholder="Dura (días)" class="${bhIn}"></div>
             <div class="text-[11px] text-slate-500 mt-1">Jarabes ≈ 7–14 días · gotas de ojos ≈ 28 días · cremas ≈ 90 días. El vencimiento se ajusta solo.</div><div id="bh-extra-info" class="text-[11px] text-slate-500 mt-1"></div>`;
         ex.parentNode.insertBefore(d, ex.nextSibling); }
-    const sos = document.createElement('button'); sos.type = 'button'; sos.textContent = '🚨'; sos.setAttribute('aria-label', 'Emergencia'); sos.onclick = () => bhEmergency();
-    sos.className = 'fixed left-3 bottom-24 z-40 w-12 h-12 rounded-full bg-rose-600 text-white text-xl shadow-lg'; document.body.appendChild(sos);
     const anchor = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Limpiar Inventario'));
     if (anchor) { const b = anchor.cloneNode(true); b.removeAttribute('onclick'); b.onclick = bhTools; b.innerHTML = '<span class="text-sm font-medium">🧰 Más herramientas (emergencia, viaje, historial…)</span>'; anchor.parentNode.insertBefore(b, anchor); }
     if (location.hash === '#emergencia') setTimeout(() => bhEmergency(), 800);
