@@ -3214,17 +3214,47 @@ openMedModal = function (medId = null) { _openMed(medId); bhPend = { code: '', p
 document.addEventListener('DOMContentLoaded', () => {
     bhApplyDark();
     const nm = document.getElementById('med-name')?.parentElement, ex = document.getElementById('med-expiry')?.parentElement;
-    if (nm) { const d = document.createElement('div'); d.className = 'col-span-2 flex gap-2';
+    if (nm) { const d = document.createElement('div'); d.className = 'flex gap-2';
         d.innerHTML = `<button type="button" onclick="bhScan()" class="flex-1 px-3 py-2 rounded-xl border border-teal-300 text-teal-700 font-bold text-sm">📷 Escanear código</button><button type="button" onclick="bhPhoto()" class="flex-1 px-3 py-2 rounded-xl border border-teal-300 text-teal-700 font-bold text-sm">📸 Foto del empaque</button>`;
-        nm.parentNode.insertBefore(d, nm); }
-    if (ex) { const d = document.createElement('div'); d.className = 'col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-3';
+        const gn = nm.closest('.grid'); if (gn) gn.parentNode.insertBefore(d, gn); else nm.parentNode.insertBefore(d, nm); }
+    if (ex) { const d = document.createElement('div'); d.className = 'bg-slate-50 border border-slate-200 rounded-xl p-3';
         d.innerHTML = `<div class="text-xs font-bold text-slate-700 mb-2">📅 ¿Ya abriste este frasco? (opcional)</div><div class="grid grid-cols-2 gap-2"><input type="date" id="bh-open-date" class="${bhIn}"><input type="number" id="bh-open-days" min="1" placeholder="Dura (días)" class="${bhIn}"></div>
             <div class="text-[11px] text-slate-500 mt-1">Jarabes ≈ 7–14 días · gotas de ojos ≈ 28 días · cremas ≈ 90 días. El vencimiento se ajusta solo.</div><div id="bh-extra-info" class="text-[11px] text-slate-500 mt-1"></div>`;
-        ex.parentNode.insertBefore(d, ex.nextSibling); }
+        const ge = ex.closest('.grid'); if (ge) ge.parentNode.insertBefore(d, ge.nextSibling); else ex.parentNode.insertBefore(d, ex.nextSibling); }
     const anchor = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Limpiar Inventario'));
     if (anchor) { const b = anchor.cloneNode(true); b.removeAttribute('onclick'); b.onclick = bhTools; b.innerHTML = '<span class="text-sm font-medium">🧰 Más herramientas (emergencia, viaje, historial…)</span>'; anchor.parentNode.insertBefore(b, anchor); }
     if (location.hash === '#emergencia') setTimeout(() => bhEmergency(), 800);
     setTimeout(bhWeeklyAuto, 4500); setTimeout(bhPinEmergency, 3000);
+});
+    
+/* ===== Alarmas: primero lo cargado; el formulario se abre con + ===== */
+function bhRemForm(show) {
+    const f = document.querySelector('form[onsubmit="addReminder(event)"]'); if (!f) return;
+    f.classList.toggle('hidden', !show);
+    const p = document.getElementById('bh-rem-plus'); if (p) p.classList.toggle('hidden', show);
+    if (show) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function bhRemEmpty() {
+    const l = document.getElementById('reminders-list'); if (!l || reminders.length) return;
+    l.innerHTML = `<button type="button" onclick="bhRemForm(true)" class="w-full flex flex-col items-center gap-2 py-8 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/50 text-amber-800">
+        <span class="w-12 h-12 rounded-full bg-amber-600 text-white text-3xl leading-none flex items-center justify-center">+</span>
+        <span class="text-sm font-bold">Aún no hay alarmas</span><span class="text-xs">Pulsa + para programar la primera toma</span></button>`;
+}
+const _rrl = renderRemindersList; renderRemindersList = function () { _rrl.apply(this, arguments); bhRemEmpty(); };
+const _addRem3 = addReminder; addReminder = function (e) { const n = reminders.length; _addRem3(e); if (reminders.length > n) bhRemForm(false); };
+const _openRem = openRemindersModal; openRemindersModal = function () { _openRem.apply(this, arguments); bhRemForm(false); };
+document.addEventListener('DOMContentLoaded', () => {
+    const f = document.querySelector('form[onsubmit="addReminder(event)"]'), list = document.getElementById('reminders-list'); if (!f || !list) return;
+    f.classList.add('hidden');
+    const head = list.previousElementSibling, link = head && head.querySelector('button');
+    if (head && link) { const right = document.createElement('div'); right.className = 'flex items-center gap-3';
+        const plus = document.createElement('button'); plus.type = 'button'; plus.id = 'bh-rem-plus'; plus.setAttribute('aria-label', 'Agregar alarma'); plus.textContent = '+'; plus.onclick = () => bhRemForm(true);
+        plus.className = 'w-9 h-9 rounded-full bg-amber-600 text-white text-2xl font-bold leading-none shadow-sm';
+        head.appendChild(right); right.appendChild(link); right.appendChild(plus); }
+    const t = f.firstElementChild;
+    if (t) { t.classList.add('flex', 'items-center', 'justify-between'); const x = document.createElement('button'); x.type = 'button'; x.textContent = 'Cerrar ✕';
+        x.className = 'text-xs font-bold text-amber-800 normal-case'; x.onclick = () => bhRemForm(false); t.appendChild(x); }
+    bhRemEmpty();
 });
     </script>
 </body>
