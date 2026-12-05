@@ -2931,9 +2931,8 @@ async function bhDoSchedule() {
         }
         const pend = await LN.getPending();
         if (pend.notifications.length) await LN.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) });
-        if (!isPro) return;
         const list = [], now = new Date(); let n = 1;
-        reminders.filter(r => r.active && r.time).forEach(r => {
+        (isPro ? reminders : []).filter(r => r.active && r.time).forEach(r => {
             const [h, m] = r.time.split(':').map(Number);
             const step = r.freq === 'Cada 8 horas' ? 8 : r.freq === 'Cada 12 horas' ? 12 : 24, doses = 24 / step;
             const mk = () => ({ id: n++, title: '💊 ' + r.medName, body: `${r.profileName} • ${r.doseNote}`, channelId: 'botiquin', actionTypeId: 'DOSIS',
@@ -2950,6 +2949,8 @@ async function bhDoSchedule() {
                 if (at > now) list.push({ ...mk(), schedule: { at, allowWhileIdle: true } });
             } else for (let k = 0; k < doses; k++) list.push({ ...mk(), schedule: { on: { hour: (h + k * step) % 24, minute: m }, allowWhileIdle: true } });
         });
+        if (localStorage.getItem('bh_weekly_off') !== '1')
+            list.push({ id: 777001, title: '📋 Resumen semanal del botiquín', body: bhWeeklyText(), channelId: 'botiquin', schedule: { on: { weekday: 2, hour: 9, minute: 0 }, allowWhileIdle: true } });
         if (list.length) await LN.schedule({ notifications: list });
     } catch (e) { console.warn('Alarmas nativas:', e); }
 }
@@ -3009,6 +3010,196 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="text-[11px] text-slate-500 mt-1">Ej. antibiótico por 7 días: la alarma se apaga sola al terminar.</div>`;
     row.parentNode.insertBefore(d, row.nextSibling);
     setTimeout(bhFinishTreatments, 2500);
+});
+    
+/* ===== v3: Escáner, apertura, historial, oscuro, emergencia, viaje, resumen semanal ===== */
+const bhJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+const bhS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { showToast('Sin espacio de almacenamiento.', 'error'); } };
+const bhEsc = x => escapeHTML(String(x ?? ''));
+const bhPName = id => (profiles.find(p => p.id === id) || {}).name || 'Hogar';
+const bhIn = 'w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white';
+const bhBtn = (t, fn, c) => `<button type="button" onclick="${fn}" class="w-full px-4 py-3 rounded-xl font-bold text-sm ${c || 'bg-teal-700 text-white'}">${t}</button>`;
+const bhH = t => `<h3 class="text-lg font-extrabold text-slate-900 mb-3">${t}</h3>`;
+(function () { const st = document.createElement('style');
+    st.textContent = 'html.bh-dark{filter:invert(.92) hue-rotate(180deg);background:#fff}html.bh-dark img,html.bh-dark video,html.bh-dark canvas{filter:invert(1) hue-rotate(180deg)}';
+    document.head.appendChild(st); })();
+function bhSheet(html, onClose) {
+    let el = document.getElementById('bh-sheet');
+    if (!el) { el = document.createElement('div'); el.id = 'bh-sheet'; el.className = 'fixed inset-0 z-[999] flex items-end sm:items-center justify-center bg-black/50 sm:p-4';
+        el.addEventListener('click', e => { if (e.target === el) bhClose(); }); document.body.appendChild(el); }
+    el.innerHTML = `<div class="bg-white w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl"><div class="flex justify-end -mt-2"><button type="button" class="text-slate-400 text-3xl leading-none" onclick="bhClose()">×</button></div>${html}</div>`;
+    el.style.display = 'flex'; el._cl = onClose;
+}
+function bhClose() { const el = document.getElementById('bh-sheet'); if (el) { el.style.display = 'none'; el.innerHTML = ''; const f = el._cl; el._cl = null; f && f(); } }
+
+/* --- Modo oscuro --- */
+function bhApplyDark() { document.documentElement.classList.toggle('bh-dark', localStorage.getItem('bh_dark') === '1'); }
+function bhToggleDark() { localStorage.setItem('bh_dark', localStorage.getItem('bh_dark') === '1' ? '0' : '1'); bhApplyDark(); bhTools(); }
+
+/* --- Herramientas --- */
+function bhTools() {
+    const dark = localStorage.getItem('bh_dark') === '1', wk = localStorage.getItem('bh_weekly_off') !== '1', pin = localStorage.getItem('bh_emerg_pin') === '1';
+    const b = (ic, t, fn) => `<button type="button" onclick="${fn}" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-slate-200 text-left text-sm font-semibold text-slate-800"><span class="text-xl">${ic}</span><span>${t}</span></button>`;
+    bhSheet(bhH('🧰 Herramientas') + `<div class="space-y-2">${b('🚨', 'Modo emergencia', 'bhEmergency()')}${b('📜', 'Historial de tomas', 'bhHistory()')}${b('🧳', 'Lista de viaje', 'bhTrip()')}${b('📋', 'Ver resumen semanal', 'bhWeekly()')}
+        ${b('🌙', dark ? 'Desactivar modo oscuro' : 'Activar modo oscuro', 'bhToggleDark()')}
+        ${b('🔔', wk ? 'Resumen de los lunes: ACTIVADO (tocar para desactivar)' : 'Resumen de los lunes: desactivado (tocar para activar)', 'bhToggleWeekly()')}
+        ${b('📌', pin ? 'Quitar tarjeta de emergencia de las notificaciones' : 'Fijar tarjeta de emergencia en notificaciones (solo APK)', 'bhTogglePin()')}</div>`);
+}
+
+/* --- Resumen semanal --- */
+function bhWeeklyData() { const o = { exp: [], soon: [], low: [] };
+    medications.forEach(m => { const s = getMedicationStatus(m); if (s.isExpired) o.exp.push(m); else if (s.isExpiringSoon) o.soon.push(m); if (s.isLowStock) o.low.push(m); }); return o; }
+function bhWeeklyText() { const d = bhWeeklyData(), p = [];
+    if (d.exp.length) p.push(d.exp.length + ' vencido(s)'); if (d.soon.length) p.push(d.soon.length + ' por vencer'); if (d.low.length) p.push(d.low.length + ' con stock bajo');
+    const n = [...d.soon, ...d.low].slice(0, 3).map(m => m.name).join(', ');
+    return p.length ? p.join(' • ') + (n ? ': ' + n : '') : 'Todo en orden: nada vence pronto ni falta stock. ✅'; }
+function bhWeekly() { const d = bhWeeklyData();
+    const L = (t, a, c) => a.length ? `<div class="mb-3"><div class="text-xs font-bold uppercase mb-1 ${c}">${t} (${a.length})</div>${a.map(m => `<div class="text-sm text-slate-800">• <b>${bhEsc(m.name)}</b> <span class="text-slate-500">– ${bhEsc(bhPName(m.profileId))} · vence ${formatDisplayDate(m.expiryDate)} · ${m.quantity} ${bhEsc(m.unit)}</span></div>`).join('')}</div>` : '';
+    const body = L('Vencidos – descartar en farmacia', d.exp, 'text-rose-600') + L('Por vencer', d.soon, 'text-amber-600') + L('Stock bajo', d.low, 'text-orange-600');
+    bhSheet(bhH('📋 Resumen semanal') + (body || '<p class="text-sm text-slate-700 mb-3">Todo en orden: nada vence pronto ni falta stock. ✅</p>') + bhBtn('Entendido', 'bhClose()')); }
+function bhToggleWeekly() { localStorage.setItem('bh_weekly_off', localStorage.getItem('bh_weekly_off') === '1' ? '0' : '1'); bhScheduleNative(); bhTools(); }
+function bhWeeklyAuto() {
+    if (localStorage.getItem('bh_weekly_off') === '1' || !medications.length || isDemoData) return;
+    const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const key = bhISO(d);
+    if (localStorage.getItem('bh_weekly_last') === key) return; localStorage.setItem('bh_weekly_last', key);
+    const w = bhWeeklyData(); if (w.exp.length || w.soon.length || w.low.length) bhWeekly();
+}
+
+/* --- Historial de tomas --- */
+function bhLogDose(m) { const l = bhJ('bh_doses', []);
+    l.push({ id: 'd' + Date.now(), t: new Date().toISOString(), med: m.name + (m.dosage ? ' ' + m.dosage : ''), pid: m.profileId || 'profile-default' }); bhS('bh_doses', l.slice(-2000)); }
+const _adj3 = adjustQuantity;
+adjustQuantity = function (id, d) { const m = medications.find(x => x.id === id), b = m ? Number(m.quantity) : 0; _adj3(id, d); if (m && d < 0 && Number(m.quantity) < b) bhLogDose(m); };
+function bhHistory(pid) {
+    pid = pid || 'all'; const l = bhJ('bh_doses', []).filter(x => pid === 'all' || x.pid === pid).reverse(); window._bhH = l.slice(0, 200);
+    let day = '', rows = '';
+    window._bhH.forEach(x => { const d = new Date(x.t), ds = d.toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'short' });
+        if (ds !== day) { day = ds; rows += `<div class="text-xs font-bold text-teal-700 uppercase mt-3">${ds}</div>`; }
+        rows += `<div class="flex justify-between items-center text-sm py-1 border-b border-slate-100"><span>🕒 ${d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })} · <b>${bhEsc(x.med)}</b>${pid === 'all' ? ` <span class="text-slate-500">(${bhEsc(bhPName(x.pid))})</span>` : ''}</span><button type="button" class="text-slate-400 px-2" onclick="bhDelDose('${x.id}','${pid}')">🗑</button></div>`; });
+    bhSheet(bhH('📜 Historial de tomas') + `<select class="${bhIn} mb-2" onchange="bhHistory(this.value)"><option value="all">Todas las personas</option>${profiles.map(p => `<option value="${p.id}" ${p.id === pid ? 'selected' : ''}>${bhEsc(p.name)}</option>`).join('')}</select>
+        <p class="text-[11px] text-slate-500 mb-1">Se registra cada vez que marcas "Ya la tomé" o restas 1 unidad.</p>${rows || '<p class="text-sm text-slate-500 py-4">Aún no hay tomas registradas.</p>'}
+        <div class="grid grid-cols-2 gap-2 mt-4">${bhBtn('📲 WhatsApp', 'bhShareHist()')}${bhBtn('📋 Copiar', 'bhShareHist(1)', 'bg-slate-200 text-slate-800')}</div>`);
+}
+function bhDelDose(id, pid) { bhS('bh_doses', bhJ('bh_doses', []).filter(x => x.id !== id)); bhHistory(pid); }
+function bhShareHist(copy) { const t = 'Historial de tomas:\n' + (window._bhH || []).slice(0, 60).map(x => { const d = new Date(x.t);
+        return `${d.toLocaleDateString('es')} ${d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })} – ${bhPName(x.pid)} – ${x.med}`; }).join('\n');
+    if (copy) { navigator.clipboard?.writeText(t); showToast('Historial copiado', 'success'); } else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); }
+
+/* --- Modo emergencia --- */
+const bhPhone = c => { const m = String(c).split(':').pop().replace(/[^\d+]/g, ''); return m; };
+function bhEmergency(pid) {
+    pid = pid || activeProfileId; const e = bhJ('bh_emerg', {})[pid] || {};
+    const meds = [...new Set(reminders.filter(r => r.active && ((medications.find(m => m.id === r.medId) || {}).profileId || 'profile-default') === pid).map(r => r.medName + (r.doseNote ? ' – ' + r.doseNote : '')))];
+    const cts = (e.contacts || '').split('\n').filter(x => x.trim()).map(c => `<a href="tel:${bhPhone(c)}" class="block w-full text-center px-4 py-3 rounded-xl bg-emerald-600 text-white font-bold text-base mb-2">📞 ${bhEsc(c)}</a>`).join('');
+    const row = (t, v) => `<div class="mb-2"><div class="text-[11px] font-bold uppercase text-slate-500">${t}</div><div class="text-base text-slate-900 font-semibold">${v ? bhEsc(v) : '<span class="text-slate-400">— sin datos —</span>'}</div></div>`;
+    bhSheet(`<div class="bg-rose-600 text-white rounded-2xl px-4 py-3 mb-3"><div class="text-xl font-extrabold">🚨 EMERGENCIA</div><div class="text-sm">${bhEsc(bhPName(pid))}</div></div>
+        ${profiles.length > 1 ? `<select class="${bhIn} mb-3" onchange="bhEmergency(this.value)">${profiles.map(p => `<option value="${p.id}" ${p.id === pid ? 'selected' : ''}>${bhEsc(p.name)}</option>`).join('')}</select>` : ''}
+        ${row('Grupo sanguíneo', e.blood)}${row('⚠ Alergias', e.allergies)}${row('Condiciones médicas', e.conditions)}${row('Medicación actual (alarmas activas)', meds.join(' | '))}${row('Notas', e.notes)}
+        <div class="mt-3">${cts || '<p class="text-sm text-slate-400 mb-2">Sin contactos de emergencia.</p>'}</div>${bhBtn('✏️ Editar datos de emergencia', `bhEmergEdit('${pid}')`, 'bg-slate-200 text-slate-800')}`);
+}
+function bhEmergEdit(pid) { const e = bhJ('bh_emerg', {})[pid] || {};
+    const f = (id, l, v, ta) => `<label class="block text-xs font-bold text-slate-700 mt-2 mb-1">${l}</label>${ta ? `<textarea id="${id}" rows="3" class="${bhIn}">${bhEsc(v)}</textarea>` : `<input id="${id}" value="${bhEsc(v)}" class="${bhIn}">`}`;
+    bhSheet(bhH('✏️ Datos de emergencia – ' + bhEsc(bhPName(pid))) + f('bh-e-blood', 'Grupo sanguíneo', e.blood) + f('bh-e-all', 'Alergias', e.allergies, 1) + f('bh-e-cond', 'Condiciones médicas', e.conditions, 1)
+        + f('bh-e-ct', 'Contactos (uno por línea: Nombre: teléfono)', e.contacts, 1) + f('bh-e-notes', 'Notas', e.notes, 1) + `<div class="mt-4">${bhBtn('Guardar', `bhEmergSave('${pid}')`)}</div>`); }
+function bhEmergSave(pid) { const g = i => document.getElementById(i).value.trim(), all = bhJ('bh_emerg', {});
+    all[pid] = { blood: g('bh-e-blood'), allergies: g('bh-e-all'), conditions: g('bh-e-cond'), contacts: g('bh-e-ct'), notes: g('bh-e-notes') };
+    bhS('bh_emerg', all); showToast('Datos de emergencia guardados', 'success'); bhPinEmergency(); bhEmergency(pid); }
+function bhTogglePin() { if (!bhNative()) { showToast('La tarjeta fija en notificaciones solo funciona en la APK.', 'info'); return; }
+    localStorage.setItem('bh_emerg_pin', localStorage.getItem('bh_emerg_pin') === '1' ? '0' : '1'); bhPinEmergency(); bhTools(); }
+async function bhPinEmergency() { const LN = bhNative(); if (!LN) return;
+    try { if (localStorage.getItem('bh_emerg_pin') !== '1') { await LN.cancel({ notifications: [{ id: 888001 }] }); return; }
+        const e = bhJ('bh_emerg', {})[activeProfileId] || {};
+        await LN.requestPermissions(); await LN.createChannel?.({ id: 'botiquin_emerg', name: 'Tarjeta de emergencia', importance: 3, visibility: 1 });
+        await LN.schedule({ notifications: [{ id: 888001, title: '🚨 Emergencia – ' + bhPName(activeProfileId), channelId: 'botiquin_emerg', ongoing: true, autoCancel: false,
+            body: `Sangre: ${e.blood || '—'} | Alergias: ${e.allergies || '—'} | Tel: ${(e.contacts || '—').split('\n')[0]}` }] });
+    } catch (x) { console.warn(x); } }
+
+/* --- Lista de viaje --- */
+function bhTrip() { bhJ('bh_trip', null) ? bhTripList() : bhTripNew(); }
+function bhTripNew() { const t = bhJ('bh_trip', null) || { ids: [] };
+    const rows = getActiveProfileMedications().filter(m => !getMedicationStatus(m).isExpired).map(m => `<label class="flex items-center gap-2 py-1 text-sm"><input type="checkbox" class="bh-trip-cb" value="${m.id}" ${t.ids.includes(m.id) ? 'checked' : ''}><span><b>${bhEsc(m.name)}</b> <span class="text-slate-500">${bhEsc(m.dosage || '')} · ${m.quantity} ${bhEsc(m.unit)}</span></span></label>`).join('');
+    bhSheet(bhH('🧳 Nueva lista de viaje') + `<input id="bh-trip-name" placeholder="Destino o nombre del viaje" value="${bhEsc(t.name || '')}" class="${bhIn} mb-2"><input id="bh-trip-days" type="number" min="1" placeholder="Días de viaje" value="${t.days || ''}" class="${bhIn} mb-2">
+        <div class="text-xs font-bold uppercase text-slate-500 mb-1">Elige qué llevar (${bhEsc(bhPName(activeProfileId))})</div>${rows || '<p class="text-sm text-slate-500">No hay medicamentos vigentes.</p>'}<div class="mt-4">${bhBtn('Crear lista', 'bhTripSave()')}</div>`); }
+function bhTripSave() { const ids = [...document.querySelectorAll('.bh-trip-cb:checked')].map(c => c.value);
+    if (!ids.length) { showToast('Elige al menos un medicamento.', 'error'); return; }
+    const old = bhJ('bh_trip', null) || {}; bhS('bh_trip', { name: document.getElementById('bh-trip-name').value.trim(), days: parseInt(document.getElementById('bh-trip-days').value) || 0, ids, packed: old.packed || {} }); bhTripList(); }
+function bhTripList() { const t = bhJ('bh_trip', null); if (!t) return bhTripNew();
+    const rows = t.ids.map(id => medications.find(m => m.id === id)).filter(Boolean).map(m => { const s = getMedicationStatus(m), warn = t.days && s.daysUntilExpiry < t.days ? `<div class="text-[11px] text-rose-600 font-semibold">⚠ Vence antes de terminar el viaje</div>` : '';
+        return `<label class="flex items-start gap-2 py-2 border-b border-slate-100 text-sm"><input type="checkbox" class="mt-1" ${t.packed[m.id] ? 'checked' : ''} onchange="bhTripPack('${m.id}',this.checked)"><span><b>${bhEsc(m.name)}</b> <span class="text-slate-500">${bhEsc(m.dosage || '')} · tienes ${m.quantity} ${bhEsc(m.unit)}</span>${warn}</span></label>`; }).join('');
+    bhSheet(bhH('🧳 ' + bhEsc(t.name || 'Lista de viaje')) + `<p class="text-xs text-slate-500 mb-2">${t.days ? t.days + ' días · ' : ''}Marca lo que ya guardaste en la maleta.</p>${rows}
+        <div class="grid grid-cols-2 gap-2 mt-4">${bhBtn('📲 Compartir', 'bhTripShare()')}${bhBtn('✏️ Editar', 'bhTripNew()', 'bg-slate-200 text-slate-800')}</div><div class="mt-2">${bhBtn('🗑 Borrar lista', "bhS('bh_trip',null);bhClose()", 'bg-rose-100 text-rose-700')}</div>`); }
+function bhTripPack(id, v) { const t = bhJ('bh_trip', null); if (!t) return; t.packed[id] = v; bhS('bh_trip', t); }
+function bhTripShare() { const t = bhJ('bh_trip', null); if (!t) return;
+    const l = t.ids.map(id => medications.find(m => m.id === id)).filter(Boolean).map(m => `${t.packed[m.id] ? '☑' : '☐'} ${m.name} ${m.dosage || ''}`).join('\n');
+    window.open('https://wa.me/?text=' + encodeURIComponent('🧳 ' + (t.name || 'Botiquín de viaje') + '\n' + l), '_blank'); }
+
+/* --- Escáner, foto y apertura del frasco --- */
+const bhX = () => bhJ('bh_extra', {});
+let bhPend = { code: '', photo: '' }, bhStream = null, bhTimer = null, bhZX = null, bhDone = false;
+function bhInfo() { const el = document.getElementById('bh-extra-info'); if (!el) return;
+    const id = document.getElementById('med-id').value, old = id ? (bhX()[id] || {}) : {}, code = bhPend.code || old.code, ph = bhPend.photo || old.photo;
+    el.innerHTML = (code ? `Código: ${bhEsc(code)}` : '') + (ph ? `<br><img src="${ph}" class="h-16 rounded-lg mt-1 border border-slate-200">` : ''); }
+function bhStopScan() { clearInterval(bhTimer); bhStream?.getTracks().forEach(t => t.stop()); bhStream = null; try { bhZX?.reset(); } catch (e) {} bhZX = null; }
+function bhLoadZX() { return window.ZXing ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+async function bhScan() {
+    bhDone = false;
+    bhSheet(bhH('📷 Escanear código de barras') + `<video id="bh-video" playsinline muted class="w-full rounded-xl bg-black"></video><p id="bh-scan-msg" class="text-xs text-slate-500 mt-2">Apunta al código de barras de la caja.</p>`, bhStopScan);
+    try { const v = document.getElementById('bh-video');
+        bhStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); v.srcObject = bhStream; await v.play();
+        if ('BarcodeDetector' in window) { const det = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'qr_code', 'data_matrix'] });
+            bhTimer = setInterval(async () => { try { const r = await det.detect(v); if (r.length) bhGotCode(r[0].rawValue); } catch (e) {} }, 400); }
+        else { await bhLoadZX(); bhZX = new ZXing.BrowserMultiFormatReader(); bhZX.decodeFromVideoElement(v, r => { if (r) bhGotCode(r.getText()); }); }
+    } catch (e) { const m = document.getElementById('bh-scan-msg'); if (m) m.textContent = 'No se pudo abrir la cámara. Revisa el permiso de cámara de la app (y conexión la primera vez).'; }
+}
+function bhGotCode(code) { if (bhDone) return; bhDone = true; navigator.vibrate?.(120); bhPend.code = code; bhClose();
+    const x = bhX(), mid = Object.keys(x).find(k => x[k].code === code && medications.some(m => m.id === k)), nm = document.getElementById('med-name');
+    if (mid && nm && !nm.value && !document.getElementById('med-id').value) { const m = medications.find(z => z.id === mid);
+        [['name', 'name'], ['generic', 'generic'], ['lab', 'lab'], ['dosage', 'dosage'], ['category', 'category'], ['presentation', 'presentation'], ['unit', 'unit']].forEach(([i, k]) => { const el = document.getElementById('med-' + i); if (el && m[k]) el.value = m[k]; });
+        showToast('Código reconocido: datos cargados de ' + m.name, 'success'); }
+    else showToast('Código guardado. Completa los datos; la próxima vez que lo escanees se cargarán solos.', 'info');
+    bhInfo(); }
+function bhPhoto() { let i = document.getElementById('bh-photo-input');
+    if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.id = 'bh-photo-input'; i.className = 'hidden';
+        i.onchange = () => { const f = i.files[0]; if (!f) return; const img = new Image(); img.onload = () => { const sc = Math.min(1, 480 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+            c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            bhPend.photo = c.toDataURL('image/jpeg', 0.6); URL.revokeObjectURL(img.src); i.value = ''; bhInfo(); showToast('Foto adjunta. Guarda el medicamento.', 'success'); }; img.src = URL.createObjectURL(f); };
+        document.body.appendChild(i); }
+    i.click(); }
+const _saveMed2 = saveMedication;
+saveMedication = function (e) {
+    const g = i => document.getElementById(i)?.value || '', od = g('bh-open-date'), dd = parseInt(g('bh-open-days')) || 0, id = g('med-id'), x0 = bhX(), exp = document.getElementById('med-expiry');
+    const base = (id && x0[id] && x0[id].sealed) || exp.value;
+    if (od && dd) { const d = new Date(od + 'T00:00:00'); d.setDate(d.getDate() + dd); const ds = bhISO(d); exp.value = (!base || ds < base) ? ds : base; }
+    else if (id && x0[id] && x0[id].sealed) exp.value = x0[id].sealed;
+    const before = medications.length; _saveMed2(e);
+    const med = id ? medications.find(m => m.id === id) : (medications.length > before ? medications[0] : null);
+    if (med) { const x = bhX(), old = x[med.id] || {};
+        x[med.id] = { code: bhPend.code || old.code || '', photo: bhPend.photo || old.photo || '', open: od, days: dd, sealed: (od && dd) ? base : '' }; bhS('bh_extra', x); }
+    bhPend = { code: '', photo: '' };
+};
+const _openMed = openMedModal;
+openMedModal = function (medId = null) { _openMed(medId); bhPend = { code: '', photo: '' };
+    const x = medId ? (bhX()[medId] || {}) : {}, set = (i, v) => { const el = document.getElementById(i); if (el) el.value = v || ''; };
+    set('bh-open-date', x.open); set('bh-open-days', x.days); bhInfo(); };
+
+/* --- Arranque v3 --- */
+document.addEventListener('DOMContentLoaded', () => {
+    bhApplyDark();
+    const nm = document.getElementById('med-name')?.parentElement, ex = document.getElementById('med-expiry')?.parentElement;
+    if (nm) { const d = document.createElement('div'); d.className = 'col-span-2 flex gap-2';
+        d.innerHTML = `<button type="button" onclick="bhScan()" class="flex-1 px-3 py-2 rounded-xl border border-teal-300 text-teal-700 font-bold text-sm">📷 Escanear código</button><button type="button" onclick="bhPhoto()" class="flex-1 px-3 py-2 rounded-xl border border-teal-300 text-teal-700 font-bold text-sm">📸 Foto del empaque</button>`;
+        nm.parentNode.insertBefore(d, nm); }
+    if (ex) { const d = document.createElement('div'); d.className = 'col-span-2 bg-slate-50 border border-slate-200 rounded-xl p-3';
+        d.innerHTML = `<div class="text-xs font-bold text-slate-700 mb-2">📅 ¿Ya abriste este frasco? (opcional)</div><div class="grid grid-cols-2 gap-2"><input type="date" id="bh-open-date" class="${bhIn}"><input type="number" id="bh-open-days" min="1" placeholder="Dura (días)" class="${bhIn}"></div>
+            <div class="text-[11px] text-slate-500 mt-1">Jarabes ≈ 7–14 días · gotas de ojos ≈ 28 días · cremas ≈ 90 días. El vencimiento se ajusta solo.</div><div id="bh-extra-info" class="text-[11px] text-slate-500 mt-1"></div>`;
+        ex.parentNode.insertBefore(d, ex.nextSibling); }
+    const sos = document.createElement('button'); sos.type = 'button'; sos.textContent = '🚨'; sos.setAttribute('aria-label', 'Emergencia'); sos.onclick = () => bhEmergency();
+    sos.className = 'fixed left-3 bottom-24 z-40 w-12 h-12 rounded-full bg-rose-600 text-white text-xl shadow-lg'; document.body.appendChild(sos);
+    const anchor = [...document.querySelectorAll('button')].find(b => b.textContent.includes('Limpiar Inventario'));
+    if (anchor) { const b = anchor.cloneNode(true); b.removeAttribute('onclick'); b.onclick = bhTools; b.innerHTML = '<span class="text-sm font-medium">🧰 Más herramientas (emergencia, viaje, historial…)</span>'; anchor.parentNode.insertBefore(b, anchor); }
+    if (location.hash === '#emergencia') setTimeout(() => bhEmergency(), 800);
+    setTimeout(bhWeeklyAuto, 4500); setTimeout(bhPinEmergency, 3000);
 });
     </script>
 </body>
