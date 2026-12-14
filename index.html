@@ -1819,7 +1819,7 @@
 
         function confirmAlarmTaken() {
             if (currentRingingReminder && currentRingingReminder.medId) {
-                adjustQuantity(currentRingingReminder.medId, -1);
+                bhTake(currentRingingReminder.medId);
             }
             dismissAlarm();
         }
@@ -2222,11 +2222,12 @@
                         </div>
 
                         <div class="flex items-center gap-1.5">
+                            <button onclick="bhTake('${med.id}')" ${med.quantity <= 0 ? 'disabled' : ''} class="px-3 h-9 rounded-xl flex items-center justify-center font-bold text-xs border border-teal-300 text-teal-700 bg-teal-50 active:scale-90" title="Registrar una toma y descontar 1 unidad">💊 Tomé</button>
                             <button 
                                 onclick="adjustQuantity('${med.id}', -1)" 
                                 ${med.quantity <= 0 ? 'disabled' : ''}
                                 class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm border transition-all active:scale-90 ${med.quantity <= 0 ? 'bg-slate-100 text-slate-300 border-slate-200 cursor-not-allowed' : 'bg-white text-slate-700 border-slate-300 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 shadow-2xs'}"
-                                title="Descontar 1 unidad (toma)">
+                                title="Descontar 1 unidad sin registrar toma">
                                 -1
                             </button>
                             <button 
@@ -2866,7 +2867,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!medications.length || isDemoData) return;
         let last = Number(localStorage.getItem('bh_last_backup')) || 0;
         if (!last) { last = Date.now(); localStorage.setItem('bh_last_backup', last); }
-        if (Date.now() - last > 30 * 864e5) showToast('Hace más de 30 días sin respaldo. Opciones → Guardar Respaldo (JSON).', 'info');
+        if (Date.now() - last > 30 * 864e5) showToast('Hace más de 30 días sin respaldo. Más herramientas → Respaldo completo.', 'info');
         if (getActiveProfileMedications().some(m => getMedicationStatus(m).isExpired))
             setTimeout(() => showToast('Tienes vencidos: llévalos a una farmacia, no los tires al inodoro ni a la basura común.', 'info'), 3500);
     }, 1500);
@@ -2959,7 +2960,7 @@ function bhListenActions() {
     const LN = bhNative(); if (!LN || bhListening) return; bhListening = true;
     LN.addListener('localNotificationActionPerformed', ev => {
         const x = ev.notification?.extra || {};
-        if (ev.actionId === 'TAKEN' && x.medId) { adjustQuantity(x.medId, -1); showToast('Toma registrada: ' + (x.medName || ''), 'success'); }
+        if (ev.actionId === 'TAKEN' && x.medId) { bhTake(x.medId); showToast('Toma registrada: ' + (x.medName || ''), 'success'); }
         if (ev.actionId === 'SNOOZE') LN.schedule({ notifications: [{ id: 900000 + Math.floor(Math.random() * 90000), title: '💊 ' + x.medName, body: `${x.profileName} • ${x.doseNote} (pospuesta)`,
             channelId: 'botiquin', actionTypeId: 'DOSIS', extra: x, schedule: { at: new Date(Date.now() + 600000), allowWhileIdle: true } }] });
     });
@@ -3040,7 +3041,7 @@ function bhToggleDark() { localStorage.setItem('bh_dark', localStorage.getItem('
 function bhTools() {
     const dark = localStorage.getItem('bh_dark') === '1', wk = localStorage.getItem('bh_weekly_off') !== '1', pin = localStorage.getItem('bh_emerg_pin') === '1';
     const b = (ic, t, fn) => `<button type="button" onclick="${fn}" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-slate-200 text-left text-sm font-semibold text-slate-800"><span class="text-xl">${ic}</span><span>${t}</span></button>`;
-    bhSheet(bhH('🧰 Herramientas') + `<div class="space-y-2">${b('🚨', 'Modo emergencia', 'bhEmergency()')}${b('📜', 'Historial de tomas', 'bhHistory()')}${b('🧳', 'Lista de viaje', 'bhTrip()')}${b('📋', 'Ver resumen semanal', 'bhWeekly()')}
+    bhSheet(bhH('🧰 Herramientas') + `<div class="space-y-2">${b('🚨', 'Modo emergencia', 'bhEmergency()')}${b('📜', 'Historial de tomas', 'bhHistory()')}${b('🧳', 'Lista de viaje', 'bhTrip()')}${b('📋', 'Ver resumen semanal', 'bhWeekly()')}${b('📦', '¿Cuánto me alcanza cada medicamento?', 'bhSupply()')}${b('🔔', 'Revisar que mis alarmas funcionen', 'bhAlarmCheck()')}${b('💾', 'Respaldo completo (compartir o guardar)', 'bhBackupAll()')}${b('📂', 'Restaurar respaldo completo', 'bhRestoreAll()')}${b('🎓', 'Ver tutorial de bienvenida', 'bhTour(0)')}${b('⚕️', 'Aviso médico y privacidad', 'bhLegal()')}
         ${b('🌙', dark ? 'Desactivar modo oscuro' : 'Activar modo oscuro', 'bhToggleDark()')}
         ${b('🔔', wk ? 'Resumen de los lunes: ACTIVADO (tocar para desactivar)' : 'Resumen de los lunes: desactivado (tocar para activar)', 'bhToggleWeekly()')}
         ${b('📌', pin ? 'Quitar tarjeta de emergencia de las notificaciones' : 'Fijar tarjeta de emergencia en notificaciones (solo APK)', 'bhTogglePin()')}</div>`);
@@ -3069,7 +3070,7 @@ function bhWeeklyAuto() {
 function bhLogDose(m) { const l = bhJ('bh_doses', []);
     l.push({ id: 'd' + Date.now(), t: new Date().toISOString(), med: m.name + (m.dosage ? ' ' + m.dosage : ''), pid: m.profileId || 'profile-default' }); bhS('bh_doses', l.slice(-2000)); }
 const _adj3 = adjustQuantity;
-adjustQuantity = function (id, d) { const m = medications.find(x => x.id === id), b = m ? Number(m.quantity) : 0; _adj3(id, d); if (m && d < 0 && Number(m.quantity) < b) bhLogDose(m); };
+adjustQuantity = function (id, d) { const m = medications.find(x => x.id === id), b = m ? Number(m.quantity) : 0; _adj3(id, d); };
 function bhHistory(pid) {
     pid = pid || 'all'; const l = bhJ('bh_doses', []).filter(x => pid === 'all' || x.pid === pid).reverse(); window._bhH = l.slice(0, 200);
     let day = '', rows = '';
@@ -3077,7 +3078,7 @@ function bhHistory(pid) {
         if (ds !== day) { day = ds; rows += `<div class="text-xs font-bold text-teal-700 uppercase mt-3">${ds}</div>`; }
         rows += `<div class="flex justify-between items-center text-sm py-1 border-b border-slate-100"><span>🕒 ${d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })} · <b>${bhEsc(x.med)}</b>${pid === 'all' ? ` <span class="text-slate-500">(${bhEsc(bhPName(x.pid))})</span>` : ''}</span><button type="button" class="text-slate-400 px-2" onclick="bhDelDose('${x.id}','${pid}')">🗑</button></div>`; });
     bhSheet(bhH('📜 Historial de tomas') + `<select class="${bhIn} mb-2" onchange="bhHistory(this.value)"><option value="all">Todas las personas</option>${profiles.map(p => `<option value="${p.id}" ${p.id === pid ? 'selected' : ''}>${bhEsc(p.name)}</option>`).join('')}</select>
-        <p class="text-[11px] text-slate-500 mb-1">Se registra cada vez que marcas "Ya la tomé" o restas 1 unidad.</p>${rows || '<p class="text-sm text-slate-500 py-4">Aún no hay tomas registradas.</p>'}
+        <p class="text-[11px] text-slate-500 mb-1">Se registra al pulsar "Tomé" en la tarjeta o "Ya la tomé" en la alarma.</p>${rows || '<p class="text-sm text-slate-500 py-4">Aún no hay tomas registradas.</p>'}
         <div class="grid grid-cols-2 gap-2 mt-4">${bhBtn('📲 WhatsApp', 'bhShareHist()')}${bhBtn('📋 Copiar', 'bhShareHist(1)', 'bg-slate-200 text-slate-800')}</div>`);
 }
 function bhDelDose(id, pid) { bhS('bh_doses', bhJ('bh_doses', []).filter(x => x.id !== id)); bhHistory(pid); }
@@ -3256,6 +3257,97 @@ document.addEventListener('DOMContentLoaded', () => {
         x.className = 'text-xs font-bold text-amber-800 normal-case'; x.onclick = () => bhRemForm(false); t.appendChild(x); }
     bhRemEmpty();
 });
+    
+/* ===== v4: tutorial, revisión de alarmas, respaldo completo, autonomía, aviso legal ===== */
+function bhTake(id) { const m = medications.find(x => x.id === id); if (!m) return; bhLogDose(m); adjustQuantity(id, -1); }
+
+/* --- Tutorial de bienvenida --- */
+const BH_TOUR = [
+    ['💊', 'Bienvenido a Botiquín Hogar', 'Aquí ves todo tu botiquín: lo que vence, lo que se está acabando y cuánto te queda. Cargamos ejemplos para que explores; bórralos con "Limpiar ejemplos" cuando quieras empezar.'],
+    ['📷', 'Agrega sin escribir', 'Pulsa "Agregar". Puedes escanear el código de barras, sacar una foto del empaque y anotar cuándo abriste un frasco: los jarabes vencen antes que cerrados.'],
+    ['⏰', 'Alarmas que cuidan a tu familia', 'Con PRO programas alarmas con botón "Ya la tomé". Para que suenen con la app cerrada, entra a Más herramientas → "Revisar que mis alarmas funcionen".'],
+    ['🔒', 'Tus datos son tuyos', 'Todo se guarda solo en tu celular. Haz un "Respaldo completo" de vez en cuando. Esta app no reemplaza a tu médico ni sugiere dosis.']];
+function bhTour(i) {
+    const t = BH_TOUR[i], last = i === BH_TOUR.length - 1;
+    bhSheet(`<div class="text-center py-2"><div class="text-6xl mb-3">${t[0]}</div><h3 class="text-xl font-extrabold text-slate-900 mb-2">${t[1]}</h3><p class="text-sm text-slate-600 leading-relaxed mb-5">${t[2]}</p>
+        <div class="flex justify-center gap-1.5 mb-5">${BH_TOUR.map((_, k) => `<span class="w-2 h-2 rounded-full ${k === i ? 'bg-teal-700' : 'bg-slate-300'}"></span>`).join('')}</div>
+        ${bhBtn(last ? '¡Empezar!' : 'Siguiente', last ? 'bhTourEnd()' : `bhTour(${i + 1})`)}${last ? '' : '<button type="button" onclick="bhTourEnd()" class="mt-2 text-xs text-slate-500 underline">Saltar tutorial</button>'}</div>`, () => localStorage.setItem('bh_tour_done', '1'));
+}
+function bhTourEnd() { localStorage.setItem('bh_tour_done', '1'); bhClose(); }
+
+/* --- Revisión de alarmas --- */
+function bhBrand() { const u = navigator.userAgent;
+    return /xiaomi|redmi|poco|miui/i.test(u) ? 'xiaomi' : /samsung|SM-/i.test(u) ? 'samsung' : /huawei|honor/i.test(u) ? 'huawei' : /oppo|realme|CPH/i.test(u) ? 'oppo' : /vivo/i.test(u) ? 'vivo' : 'otro'; }
+const BH_BATT = {
+    xiaomi: 'Ajustes → Aplicaciones → Administrar aplicaciones → Botiquín Hogar → activa "Inicio automático" y, en Ahorro de batería, elige "Sin restricciones".',
+    samsung: 'Ajustes → Aplicaciones → Botiquín Hogar → Batería → "Sin restricciones". Luego en Cuidado del dispositivo → Batería → Límites de uso en segundo plano, quita la app de las "apps en suspensión".',
+    huawei: 'Ajustes → Aplicaciones → Inicio de aplicaciones → Botiquín Hogar → "Gestionar manualmente" y activa las 3 opciones.',
+    oppo: 'Ajustes → Batería → Botiquín Hogar → permitir actividad en segundo plano, y activa el "Inicio automático" de la app.',
+    vivo: 'Ajustes → Batería → Consumo en segundo plano → Botiquín Hogar → "Permitir".',
+    otro: 'Ajustes → Aplicaciones → Botiquín Hogar → Batería → "Sin restricciones".' };
+async function bhAlarmCheck() {
+    const LN = bhNative(); let notif = 'unknown', exact = 'unknown';
+    try { if (LN) { notif = (await LN.checkPermissions()).display; const ex = await LN.checkExactNotificationSetting?.(); exact = (ex && ex.exact_alarm) || 'granted'; }
+          else if ('Notification' in window) notif = Notification.permission === 'default' ? 'prompt' : Notification.permission; } catch (e) {}
+    const ic = v => v === 'granted' ? '✅ Listo' : v === 'unknown' ? '❔ No se puede comprobar' : '❌ Falta activar';
+    const row = (t, v, x) => `<div class="flex justify-between items-start gap-2 py-2 border-b border-slate-100 text-sm"><span class="font-semibold text-slate-800">${t}</span><span class="text-right text-xs">${v}${x ? `<div class="text-slate-500">${x}</div>` : ''}</span></div>`;
+    bhSheet(bhH('🔔 Revisión de alarmas') + row('Versión de la app', LN ? '✅ APK (suena con la app cerrada)' : '⚠ Web (solo suena con la app abierta)', LN ? '' : 'Instala la APK para alarmas fiables.')
+        + row('Permiso de notificaciones', ic(notif)) + (LN ? row('Alarmas exactas', ic(exact)) : '')
+        + row('Batería (revísalo tú)', '⚠ Manual', 'Sin esto el celular puede apagar las alarmas.')
+        + `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-slate-700 my-3"><b>Pasos para tu celular (${bhBrand() === 'otro' ? 'general' : bhBrand()}):</b><br>${BH_BATT[bhBrand()]}</div>
+        <div class="space-y-2">${bhBtn('✅ Dar permisos ahora', 'bhGrantAlarm()')}${bhBtn('🔔 Probar una alarma en 10 segundos', 'bhTestAlarm()', 'bg-amber-600 text-white')}</div>
+        <p class="text-[11px] text-slate-500 mt-2">Para la prueba: pulsa el botón, cierra la app y bloquea el celular. Debe sonar en 10 segundos.</p>`);
+}
+async function bhGrantAlarm() { const LN = bhNative();
+    try { if (LN) { await LN.requestPermissions(); const ex = await LN.checkExactNotificationSetting?.(); if (ex && ex.exact_alarm !== 'granted') await LN.changeExactNotificationSetting?.(); }
+          else if ('Notification' in window) await Notification.requestPermission(); } catch (e) {}
+    bhAlarmCheck(); }
+async function bhTestAlarm() { const LN = bhNative();
+    try { if (LN) { await LN.createChannel?.({ id: 'botiquin', name: 'Recordatorios de medicamentos', importance: 5, vibration: true, visibility: 1 });
+            await LN.schedule({ notifications: [{ id: 999001, title: '💊 Prueba de alarma', body: 'Si ves esto, tus alarmas funcionan.', channelId: 'botiquin', schedule: { at: new Date(Date.now() + 10000), allowWhileIdle: true } }] }); }
+        else setTimeout(() => { if (Notification.permission === 'granted') new Notification('💊 Prueba de alarma', { body: 'Si ves esto, las notificaciones funcionan.' }); }, 10000);
+        showToast('Prueba programada: suena en 10 segundos.', 'success'); } catch (e) { showToast('No se pudo programar la prueba.', 'error'); } }
+
+/* --- Respaldo completo --- */
+function bhDump() { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k !== 'bh_device_id') o[k] = localStorage.getItem(k); }
+    return { app: 'BotiquinHogar-FULL', v: 4, at: new Date().toISOString(), data: o }; }
+async function bhBackupAll() {
+    const name = 'botiquin-respaldo-' + bhISO(new Date()) + '.json', file = new File([JSON.stringify(bhDump())], name, { type: 'application/json' });
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Respaldo Botiquín Hogar' }); localStorage.setItem('bh_last_backup', Date.now()); showToast('Respaldo compartido', 'success'); return; } }
+    catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    localStorage.setItem('bh_last_backup', Date.now()); showToast('Respaldo descargado', 'success'); }
+function bhRestoreAll() { let i = document.getElementById('bh-restore-input');
+    if (!i) { i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.id = 'bh-restore-input'; i.className = 'hidden';
+        i.onchange = () => { const f = i.files[0]; if (!f) return; const r = new FileReader();
+            r.onload = () => { try { const p = JSON.parse(r.result); if (p.app !== 'BotiquinHogar-FULL' || !p.data) throw 0; window._bhRestore = p;
+                    bhSheet(bhH('📂 Restaurar respaldo') + `<p class="text-sm text-slate-700 mb-3">Respaldo del <b>${new Date(p.at).toLocaleString('es')}</b>.<br>Esto <b>reemplaza todos los datos actuales</b> de la app. Si tenías PRO, tendrás que reactivarlo con una clave de este dispositivo.</p>
+                    <div class="grid grid-cols-2 gap-2">${bhBtn('Cancelar', 'bhClose()', 'bg-slate-200 text-slate-800')}${bhBtn('Restaurar', 'bhRestoreGo()', 'bg-rose-600 text-white')}</div>`);
+                } catch (e) { showToast('Ese archivo no es un respaldo completo. Los respaldos antiguos se restauran desde Opciones.', 'error'); } i.value = ''; };
+            r.readAsText(f); };
+        document.body.appendChild(i); }
+    i.click(); }
+function bhRestoreGo() { const p = window._bhRestore; if (!p) return; const keep = localStorage.getItem('bh_device_id'); localStorage.clear();
+    Object.keys(p.data).forEach(k => { if (k !== 'bh_device_id') localStorage.setItem(k, p.data[k]); }); if (keep) localStorage.setItem('bh_device_id', keep); location.reload(); }
+
+/* --- ¿Cuánto me alcanza? --- */
+function bhSupply() {
+    const per = {}; reminders.filter(r => r.active && r.time).forEach(r => { per[r.medId] = (per[r.medId] || 0) + (r.freq === 'Cada 8 horas' ? 3 : r.freq === 'Cada 12 horas' ? 2 : 1); });
+    const rows = Object.keys(per).map(id => { const m = medications.find(x => x.id === id); if (!m) return null; const d = Math.floor(Number(m.quantity) / per[id]), dt = new Date(); dt.setDate(dt.getDate() + d); return { m, d, n: per[id], dt }; }).filter(Boolean).sort((a, b) => a.d - b.d);
+    const card = x => { const c = x.d <= 3 ? 'border-rose-300 bg-rose-50' : x.d <= 7 ? 'border-amber-300 bg-amber-50' : 'border-emerald-200 bg-emerald-50';
+        return `<div class="p-3 rounded-2xl border ${c} mb-2"><div class="font-extrabold text-slate-900">${bhEsc(x.m.name)} <span class="text-xs font-semibold text-slate-500">${bhEsc(bhPName(x.m.profileId))}</span></div>
+            <div class="text-sm text-slate-700">${x.d <= 0 ? '⚠ <b>Sin stock para la próxima toma</b>' : `Te alcanza <b>${x.d} día${x.d === 1 ? '' : 's'}</b> (hasta el ${formatDisplayDate(bhISO(x.dt))})`}</div><div class="text-xs text-slate-500">${x.n} toma${x.n === 1 ? '' : 's'} al día · quedan ${x.m.quantity} ${bhEsc(x.m.unit)}</div></div>`; };
+    bhSheet(bhH('📦 ¿Cuánto me alcanza?') + (rows.length ? rows.map(card).join('') : '<p class="text-sm text-slate-500 bg-slate-50 rounded-xl p-3">Aparecerá aquí cuando tengas alarmas activas. Se calcula con tus alarmas y la cantidad que tienes.</p>')
+        + '<p class="text-[11px] text-slate-500 mt-2">Cálculo aproximado: 1 unidad por toma.</p>'); }
+
+/* --- Aviso médico y privacidad --- */
+function bhLegal() { bhSheet(bhH('⚕️ Aviso médico y privacidad') + `<div class="text-sm text-slate-700 space-y-3 leading-relaxed">
+    <div><b>Aviso médico.</b> Botiquín Hogar es una herramienta de organización. No da diagnósticos, no recomienda dosis ni reemplaza a tu médico o farmacéutico. Consulta siempre a un profesional antes de tomar o suspender un medicamento. En una emergencia llama a los servicios de urgencia.</div>
+    <div><b>Privacidad.</b> Tus datos (medicamentos, alarmas, tomas, datos de emergencia y fotos) se guardan <b>solo en este celular</b>. La app no tiene cuentas ni servidores y no envía tus datos a nadie. Solo salen cuando tú los compartes (WhatsApp, respaldo, PDF).</div>
+    <div><b>Conexión.</b> En algunos celulares, el escáner descarga una vez un componente de internet para leer códigos de barras. No se envía ninguna información tuya.</div>
+    <div><b>Respaldo.</b> Si borras los datos de la app o pierdes el celular, tu información se pierde, salvo que tengas un respaldo completo.</div></div><div class="mt-4">${bhBtn('Entendido', 'bhClose()')}</div>`); }
+
+document.addEventListener('DOMContentLoaded', () => { setTimeout(() => { if (!localStorage.getItem('bh_tour_done')) bhTour(0); }, 1200); });
     </script>
 </body>
 </html>
